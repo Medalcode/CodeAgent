@@ -6,6 +6,7 @@ Compatible de forma nativa y robusta con modelos locales de 7B (como Qwen-Coder)
 import time
 import traceback
 import logging
+import os
 
 import mis_agentes_inteligentes.tools as mis_herramientas
 from agents import crear_agente, get_model, route_prompt

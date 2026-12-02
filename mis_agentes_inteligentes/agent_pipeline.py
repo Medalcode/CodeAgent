@@ -63,7 +63,7 @@ class _ContractWrapper:
     the task_type and execution_level attributes that code in the pipeline
     expects on contract instances.
     """
-    def __init__(self, canonical_contract: object, task_type: TaskType, execution_level: ExecutionLevel):
+    def __init__(self, canonical_contract: object, task_type: "TaskType", execution_level: "ExecutionLevel"):
         self._canonical = canonical_contract
         self.task_type = task_type
         self.execution_level = execution_level
