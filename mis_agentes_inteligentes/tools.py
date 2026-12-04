@@ -10,9 +10,18 @@ import sys
 import tempfile
 
 sys.modules["tools"] = sys.modules[__name__]
+import threading  # noqa: E402
+import time  # noqa: E402
+from datetime import date  # noqa: E402
+from enum import Enum  # noqa: E402
+from typing import Any  # noqa: E402
+
+import requests  # noqa: E402
+from smolagents import tool  # noqa: E402
 
 if sys.platform == "win32":
     _orig_popen_init = subprocess.Popen.__init__
+
     def _silent_popen_init(self, *args, **kwargs):
         kwargs["creationflags"] = kwargs.get("creationflags", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
         si = kwargs.get("startupinfo")
@@ -22,16 +31,13 @@ if sys.platform == "win32":
         si.wShowWindow = getattr(subprocess, "SW_HIDE", 0)
         kwargs["startupinfo"] = si
         _orig_popen_init(self, *args, **kwargs)
-    subprocess.Popen.__init__ = _silent_popen_init
-import threading
-import time
-from datetime import date
-from enum import Enum
-from typing import Any
 
-import requests
-from .benchmark_metrics import metrics_collector
-from smolagents import tool
+    subprocess.Popen.__init__ = _silent_popen_init
+
+try:
+    from .benchmark_metrics import metrics_collector
+except ImportError:
+    from mis_agentes_inteligentes.benchmark_metrics import metrics_collector
 
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0
 

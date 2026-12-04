@@ -63,6 +63,35 @@ class EventBus:
 
         return event
 
+    def emit_persisted(self, task_id: str, event_type: str, payload: dict[str, Any] | None = None) -> Event:
+        """Notify listeners about an event already committed with a state transition."""
+        event = Event(task_id=task_id, event_type=event_type, payload=payload or {})
+        with self._lock:
+            listeners_copy = list(self._listeners)
+        for listener in listeners_copy:
+            try:
+                listener(event)
+            except Exception as e:
+                logging.error(f"Error en suscriptor de EventBus ({event_type}): {e}")
+        return event
+
+    def notify(self, task_id: str, event_type: str, payload: dict[str, Any] | None = None) -> Event:
+        """Notify subscribers for an event already persisted transactionally."""
+        event = Event(
+            task_id=task_id,
+            event_type=event_type,
+            payload=payload or {},
+            timestamp=time.time(),
+        )
+        with self._lock:
+            listeners_copy = list(self._listeners)
+        for listener in listeners_copy:
+            try:
+                listener(event)
+            except Exception as e:
+                logging.error(f"❌ Error en suscriptor de EventBus ({event_type}): {e}")
+        return event
+
     def get_events(self, task_id: str, since_id: int = 0) -> list[dict[str, Any]]:
         """Obtiene la corriente de eventos guardados para reconstruir el estado visual en la UI."""
         return self.db.get_task_events(task_id, since_id=since_id)

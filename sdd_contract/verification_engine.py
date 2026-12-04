@@ -1,10 +1,61 @@
 """
 Verification Engine for validating task results against criteria.
 """
-from dataclasses import dataclass
+import time
+from dataclasses import dataclass, field
 from typing import Any
 
-from .task_types import VerificationState
+from .task_types import BlockReasonCode, VerificationState
+
+
+@dataclass
+class CheckEvidence:
+    """Structured evidence produced by a single verification check."""
+    check_id: str
+    check_type: str
+    required: bool
+    status: VerificationState
+    task_id: str | None = None
+    attempt_id: str | None = None
+    command: str | None = None
+    working_directory: str | None = None
+    exit_code: int | None = None
+    stdout: str | None = None
+    stderr: str | None = None
+    duration: float | None = None
+    timestamp: float = field(default_factory=time.time)
+    collected_tests: int | None = None
+    passed_tests: int | None = None
+    failed_tests: int | None = None
+    skipped_tests: int | None = None
+    error_code: str | None = None
+    affected_files: list[str] = field(default_factory=list)
+    details: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize evidence explicitly, preserving non-applicable as null."""
+        return {
+            "check_id": self.check_id,
+            "task_id": self.task_id,
+            "attempt_id": self.attempt_id,
+            "check_type": self.check_type,
+            "required": self.required,
+            "status": self.status.value,
+            "command": self.command,
+            "working_directory": self.working_directory,
+            "exit_code": self.exit_code,
+            "stdout": self.stdout,
+            "stderr": self.stderr,
+            "duration": self.duration,
+            "timestamp": self.timestamp,
+            "collected_tests": self.collected_tests,
+            "passed_tests": self.passed_tests,
+            "failed_tests": self.failed_tests,
+            "skipped_tests": self.skipped_tests,
+            "error_code": self.error_code,
+            "affected_files": list(self.affected_files),
+            "details": self.details,
+        }
 
 
 @dataclass
@@ -42,6 +93,11 @@ class VerificationResult:
     criteria: list[VerificationCriterion]
     success: bool
     evidence: str
+    checks: list[CheckEvidence] = field(default_factory=list)
+    block_code: str | None = None
+    block_description: str | None = None
+    block_evidence: dict[str, Any] | None = None
+    authority: str = "VerificationEngine"
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for serialization."""
@@ -49,7 +105,12 @@ class VerificationResult:
             "state": self.state.value,
             "criteria": [c.to_dict() for c in self.criteria],
             "success": self.success,
-            "evidence": self.evidence
+            "evidence": self.evidence,
+            "checks": [c.to_dict() for c in self.checks],
+            "block_code": self.block_code,
+            "block_description": self.block_description,
+            "block_evidence": self.block_evidence,
+            "authority": self.authority,
         }
 
 
@@ -225,6 +286,72 @@ class VerificationEngine:
         ])
 
         return f"Verification failed for {len(failures)} criteria:\n{failure_details}"
+
+    def evaluate_checks(
+        self,
+        checks: list[CheckEvidence],
+        block: dict[str, Any] | None = None,
+    ) -> VerificationResult:
+        """Canonical fail-closed evaluation of structured checks.
+
+        A required check only passes when its state is exactly ``PASS``. Any
+        required ``BLOCKED`` state (or an explicit ``block`` payload) produces
+        an overall ``BLOCKED`` result. Every other non-PASS required state
+        produces ``FAIL``.
+        """
+        required = [c for c in checks if c.required]
+        blocked = [c for c in required if c.status == VerificationState.BLOCKED]
+
+        block_code = None
+        block_description = None
+        block_evidence = None
+        if blocked or block:
+            source = (block or {})
+            if not source and blocked:
+                source = {
+                    "code": blocked[0].error_code or BlockReasonCode.UNKNOWN.value,
+                    "description": blocked[0].details or "Required check blocked",
+                    "evidence": blocked[0].to_dict(),
+                }
+            block_code = source.get("code") or BlockReasonCode.UNKNOWN.value
+            block_description = source.get("description") or "Task blocked"
+            block_evidence = source.get("evidence") or {"checks": [c.to_dict() for c in blocked]}
+            return VerificationResult(
+                state=VerificationState.BLOCKED,
+                criteria=[],
+                success=False,
+                evidence=f"BLOCKED [{block_code}]: {block_description}",
+                checks=checks,
+                block_code=block_code,
+                block_description=block_description,
+                block_evidence=block_evidence,
+            )
+
+        non_pass = [c for c in required if c.status != VerificationState.PASS]
+        success = len(non_pass) == 0
+
+        if success:
+            evidence = (
+                "All required verification checks passed"
+                if required
+                else "No verification checks required by contract"
+            )
+            state = VerificationState.PASS if required else VerificationState.NOT_REQUIRED
+        else:
+            lines = [
+                f"- {c.check_id}: {c.status.value}" + (f" ({c.details})" if c.details else "")
+                for c in non_pass
+            ]
+            evidence = f"Verification failed for {len(non_pass)} required checks:\n" + "\n".join(lines)
+            state = VerificationState.FAIL
+
+        return VerificationResult(
+            state=state,
+            criteria=[],
+            success=success,
+            evidence=evidence,
+            checks=checks,
+        )
 
     def compute_success(self, criteria: list[VerificationCriterion]) -> bool:
         """

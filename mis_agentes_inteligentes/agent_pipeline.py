@@ -12,20 +12,21 @@ Soporta 4 Niveles de EjecuciÃ³n Adaptativos (Execution Levels):
 - Level 4 (Ciclo AutÃ³nomo Completo): Planner âž” Explorer âž” Executor âž” Verifier âž” Critic âž” Replan Loop.
 """
 import ast
-import json
 import logging
 import os
 import re
 import subprocess
 import sys
 import threading
-
-sys.modules["agent_pipeline"] = sys.modules[__name__]
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
+from enum import Enum
+from typing import Any
 
 if sys.platform == "win32":
     _orig_popen_init = subprocess.Popen.__init__
+
     def _silent_popen_init(self, *args, **kwargs):
         kwargs["creationflags"] = kwargs.get("creationflags", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
         si = kwargs.get("startupinfo")
@@ -35,11 +36,12 @@ if sys.platform == "win32":
         si.wShowWindow = getattr(subprocess, "SW_HIDE", 0)
         kwargs["startupinfo"] = si
         _orig_popen_init(self, *args, **kwargs)
+
     subprocess.Popen.__init__ = _silent_popen_init
 
-from collections.abc import Callable
-from enum import Enum
-from typing import Any
+from sdd_contract.task_contract import ActionTaskContract, ChatTaskContract, FeatureTaskContract
+from sdd_contract.task_types import TaskType, VerificationState
+from sdd_contract.verification_engine import CheckEvidence, VerificationEngine
 
 try:
     from benchmark_metrics import metrics_collector
@@ -48,7 +50,7 @@ except ImportError:
     from .benchmark_metrics import metrics_collector
     from .cognitive_directives import get_phase_cognitive_directive
 
-from sdd_contract.task_contract import ChatTaskContract, ActionTaskContract, FeatureTaskContract
+sys.modules["agent_pipeline"] = sys.modules[__name__]
 
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0
 CODEAGENT_VERSION = "v4.4 Enterprise"
@@ -111,8 +113,6 @@ class State(Enum):
     CRITIC = "CRITIC"
     DONE = "DONE"
 
-
-from sdd_contract.task_types import TaskType
 
 
 @dataclass
@@ -237,7 +237,7 @@ class AgentStateMachineController:
         plan_data: dict[str, Any] | None = None
     ):
         """Persiste el estado activo de la MÃ¡quina de Estados.
-        
+
         Orden de autoridad canÃ³nica (C3.1):
         1. DatabaseManager / SQLite = SOURCE OF TRUTH (primario, confirmar Ã©xito)
         2. session_manager / JSON = LEGACY EXPORT / COMPATIBILITY (secundario, no bloqueante)
@@ -326,11 +326,11 @@ class AgentStateMachineController:
         initial_replans: int = 0,
         initial_verification: dict[str, Any] | None = None,
         cancel_event: threading.Event | None = None,
-        pause_event: threading.Event | None = None
+        pause_event: threading.Event | None = None,
+        attempt_id: str | None = None,
     ) -> tuple[str, dict[str, Any]]:
         """Ejecuta el ciclo agÃ©ntico mediante la MÃ¡quina de Estados Determinista."""
         start_time = time.time()
-        import uuid
         session_id = session_id or f"task-{int(start_time*1000)}"
 
         # Aislar telemetrÃ­a de ejecuciÃ³n por peticiÃ³n (limpiar buffer global en nueva ejecuciÃ³n)
@@ -355,14 +355,14 @@ class AgentStateMachineController:
         if active_level == ExecutionLevel.LEVEL_1_CHAT:
             if cancel_event and cancel_event.is_set():
                 raise InterruptedError("CANCELLED")
-            verification_res = self._stage_verifier(user_goal)
+            verification_res = self._stage_verifier(user_goal, task_id=session_id, attempt_id=attempt_id)
             directive = get_phase_cognitive_directive("EXECUTE")
             full_prompt = f"{directive}\n\n{user_goal}"
             if agent_runner:
                 try:
                     execution_result = agent_runner(full_prompt)
-                except Exception as ex:
-                    execution_result = f"OK\n\n*(Procesado mediante Nivel 1 Fast-Path)*"
+                except Exception:
+                    execution_result = "OK\n\n*(Procesado mediante Nivel 1 Fast-Path)*"
             else:
                 execution_result = f"Respuesta directa para consulta: {user_goal}"
             elapsed = round(time.time() - start_time, 2)
@@ -436,7 +436,7 @@ class AgentStateMachineController:
                 current_state = State.VERIFY
 
             elif current_state == State.VERIFY:
-                verification_res = self._stage_verifier(user_goal)
+                verification_res = self._stage_verifier(user_goal, task_id=session_id, attempt_id=attempt_id)
                 if verification_res["success"]:
                     current_state = State.CRITIC if active_level == ExecutionLevel.LEVEL_4_FULL else State.DONE
                 else:
@@ -540,10 +540,11 @@ class AgentStateMachineController:
         session_id: str,
         agent_runner: Callable[[str], str] | None = None,
         cancel_event: threading.Event | None = None,
-        pause_event: threading.Event | None = None
+        pause_event: threading.Event | None = None,
+        attempt_id: str | None = None,
     ) -> tuple[str, dict[str, Any]]:
         """Reanuda la ejecuciÃ³n priorizando DatabaseManager/SQLite como Source of Truth.
-        
+
         Orden de autoridad canÃ³nica (C3.1):
         1. DatabaseManager / SQLite (Source of Truth primario)
         2. session_manager / JSON (Legacy fallback + migraciÃ³n explÃ­cita)
@@ -556,10 +557,10 @@ class AgentStateMachineController:
                 db = get_db_manager()
             except Exception:
                 db = None
-        
+
         checkpoint = None
         migration_occurred = False
-        
+
         if db:
             task_db = db.get_task(session_id)
             chk_db = db.get_latest_checkpoint(session_id) if task_db else None
@@ -572,7 +573,7 @@ class AgentStateMachineController:
                     "execution_level": task_db.get("execution_level", "LEVEL_4_FULL")
                 }
                 logging.info(f"âœ… [StateMachine] Resume: checkpoint cargado desde SQLite (Source of Truth) para {session_id[:8]}")
-        
+
 # â”€â”€â”€ CASO B: SQLite no tiene la sesiÃ³n + JSON legacy existe â”€â”€â”€
         if not checkpoint:
             try:
@@ -594,7 +595,7 @@ class AgentStateMachineController:
                             logging.warning(f"âš ï¸ [StateMachine] Checkpoint JSON legacy invÃ¡lido (faltan claves) para {session_id[:8]}")
             except Exception as e:
                 logging.debug(f"[StateMachine] No se pudo leer JSON legacy: {e}")
-        
+
         # â”€â”€â”€ MIGRAR JSON LEGACY A SQLITE SI OCURRIÃ“ â”€â”€â”€
         if migration_occurred and db and checkpoint:
             try:
@@ -653,7 +654,8 @@ class AgentStateMachineController:
             initial_replans=replans_count,
             initial_verification=failed_verification,
             cancel_event=cancel_event,
-            pause_event=pause_event
+            pause_event=pause_event,
+            attempt_id=attempt_id,
         )
 
     def _stage_planner(self, user_goal: str) -> dict[str, Any]:
@@ -733,22 +735,29 @@ class AgentStateMachineController:
         prompt_parts.append("\nModifica los archivos necesarios usando las herramientas del sistema de archivos.")
         return "\n\n".join(prompt_parts)
 
-    def _stage_verifier(self, user_goal: str = "") -> dict[str, Any]:
-        """Comprueba sintaxis AST, linter Ruff y suite de pruebas enfocado Ãºnicamente en los archivos del contrato de la tarea actual (Task-Scoped)."""
-        if user_goal:
-            contract = ComplexityRiskEvaluator.build_contract(user_goal)
-            if contract.task_type.value == "CHAT":
-                return {
-                    "success": True,
-                    "ast_valid": True,
-                    "tests_passed": True,
-                    "ruff_passed": True,
-                    "ast_status": "NOT_REQUIRED",
-                    "tests_status": "NOT_REQUIRED",
-                    "ruff_status": "NOT_REQUIRED",
-                    "test_files_count": 0,
-                    "ast_errors": []
-                }
+    def _stage_verifier(
+        self,
+        user_goal: str = "",
+        task_id: str | None = None,
+        attempt_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Runs task-scoped checks and delegates the canonical decision to the engine."""
+        contract = ComplexityRiskEvaluator.build_contract(user_goal) if user_goal else None
+        if contract and contract.task_type.value == "CHAT":
+            return {
+                "success": True,
+                "ast_valid": True,
+                "tests_passed": True,
+                "ruff_passed": True,
+                "ast_status": "NOT_REQUIRED",
+                "tests_status": "NOT_REQUIRED",
+                "ruff_status": "NOT_REQUIRED",
+                "test_files_count": 0,
+                "ast_errors": [],
+                "checks": [],
+                "state": VerificationState.NOT_REQUIRED.value,
+                "authority": "VerificationEngine",
+            }
 
         user_goal_lower = user_goal.lower()
 
@@ -757,6 +766,16 @@ class AgentStateMachineController:
         ast_valid = True
         ruff_passed = True
         ast_errors = []
+        block_info: dict[str, Any] | None = None
+        collected_tests: int | None = None
+        passed_tests: int | None = None
+        failed_tests: int | None = None
+        skipped_tests: int | None = None
+        tests_command: str | None = None
+        tests_stdout: str | None = None
+        tests_stderr: str | None = None
+        tests_exit_code: int | None = None
+        tests_timed_out = False
         for root, _, files in os.walk(self.workspace_dir):
             if any(ign in root for ign in ('.git', '.venv', 'venv', '__pycache__', 'node_modules', 'graphify-out')):
                 continue
@@ -816,7 +835,46 @@ class AgentStateMachineController:
                     except Exception:
                         pass
             ast_status = "PASS" if ast_valid else "FAIL"
-            ruff_status = "PASS"
+            ruff_targets = [f for f in active_py_files if os.path.exists(os.path.join(self.workspace_dir, f))]
+            if ruff_targets:
+                try:
+                    res_ruff = subprocess.run(
+                        [
+                            os.sys.executable, "-m", "ruff", "check", "--isolated", "--no-cache",
+                            "--select", "E9,F63,F7,F82", "--output-format", "concise",
+                        ] + ruff_targets,
+                        cwd=self.workspace_dir,
+                        capture_output=True,
+                        text=True,
+                        timeout=30,
+                        creationflags=CREATE_NO_WINDOW
+                    )
+                    ruff_output = (res_ruff.stdout or "") + (res_ruff.stderr or "")
+                    if "No module named ruff" in ruff_output:
+                        ruff_status = "NOT_RUN"
+                        ruff_passed = False
+                        ast_errors.append("ruff_not_run: ruff no está instalado")
+                        block_info = {
+                            "code": "VERIFIER_UNAVAILABLE",
+                            "description": "Ruff is required but not installed",
+                            "evidence": {"command": "python -m ruff check", "targets": ruff_targets},
+                        }
+                    elif res_ruff.returncode == 0:
+                        ruff_status = "PASS"
+                    else:
+                        ruff_status = "FAIL"
+                        ruff_passed = False
+                        ast_errors.append(f"ruff_failed: {ruff_output.strip()}")
+                except subprocess.TimeoutExpired as ex:
+                    ruff_status = "TIMEOUT"
+                    ruff_passed = False
+                    ast_errors.append(f"ruff_timeout: {ex}")
+                except Exception as ex:
+                    ruff_status = "NOT_RUN"
+                    ruff_passed = False
+                    ast_errors.append(f"ruff_not_run: {ex}")
+            else:
+                ruff_status = "NOT_REQUIRED"
         else:
             ast_status = "NOT_REQUIRED"
             ruff_status = "NOT_REQUIRED"
@@ -826,7 +884,7 @@ class AgentStateMachineController:
             r"\b(no\s+(aÃ±adas|crees|crear|ejecutes|corras)|sin)\s+(tests?|pruebas?|unittest|pytest)\b",
             user_goal_lower
         ))
-        user_requested_tests = not has_neg and any(k in user_goal_lower for k in ("test", "prueba", "unittest", "pytest", "cobertura", "assert"))
+        user_requested_tests = not has_neg and any(k in user_goal_lower for k in ("test", "pruebas", "unittest", "pytest", "cobertura", "assert"))
 
         # 3. Pruebas unitarias (Task-Scoped)
         tests_passed = True
@@ -853,6 +911,7 @@ class AgentStateMachineController:
                         if _is_test_file(file):
                             test_targets.append(os.path.relpath(os.path.join(r, file), self.workspace_dir))
 
+            zero_collected_not_required = False
             if test_targets or os.path.isdir(tests_dir):
                 try:
                     cmd_pytest = [os.sys.executable, "-m", "pytest"] + (test_targets if test_targets else ["."])
@@ -865,13 +924,41 @@ class AgentStateMachineController:
                         timeout=30,
                         creationflags=CREATE_NO_WINDOW
                     )
+                    tests_command = " ".join(cmd_pytest)
+                    tests_stdout = res_test.stdout
+                    tests_stderr = res_test.stderr
+                    tests_exit_code = res_test.returncode
+                    summary = f"{res_test.stdout or ''}\n{res_test.stderr or ''}"
+                    for key, pattern in (
+                        ("collected", r"(\d+)\s+collected"),
+                        ("passed", r"(\d+)\s+passed"),
+                        ("failed", r"(\d+)\s+failed"),
+                        ("skipped", r"(\d+)\s+skipped"),
+                    ):
+                        match = re.search(pattern, summary)
+                        if match:
+                            value = int(match.group(1))
+                            if key == "collected":
+                                collected_tests = value
+                            elif key == "passed":
+                                passed_tests = value
+                            elif key == "failed":
+                                failed_tests = value
+                            else:
+                                skipped_tests = value
                     if res_test.returncode == 0:
                         tests_passed = True
                     elif res_test.returncode == 5:
-                        # Exit code 5 en pytest indica que no se recolectaron tests
-                        tests_passed = True if not task_test_files else False
-                    elif "No module named pytest" in (res_test.stderr or "") or res_test.returncode == 4 or res_test.returncode == 1:
-                        # Fallback 1: unittest discover
+                        # Exit code 5 en pytest indica que no se recolectaron tests.
+                        # Cero tests recolectados no es un PASS cuando las pruebas son obligatorias.
+                        if user_requested_tests or task_test_files:
+                            tests_passed = False
+                            ast_errors.append("pytest recolectó 0 tests cuando las pruebas son obligatorias")
+                        else:
+                            tests_passed = True
+                            zero_collected_not_required = True
+                    elif "No module named pytest" in ((res_test.stderr or "") + (res_test.stdout or "")):
+                        # Fallback 1: unittest discover (solo si pytest no está disponible)
                         cmd_ut = [os.sys.executable, "-m", "unittest"]
                         if test_targets and not os.path.isdir(tests_dir):
                             cmd_ut += [t.replace(".py", "").replace("\\", ".").replace("/", ".") for t in test_targets]
@@ -911,14 +998,24 @@ class AgentStateMachineController:
                                             ast_errors.append(f"Fallo en ejecuciÃ³n directa de {t_file}: {res_dir.stderr}")
                                 tests_passed = direct_passed
                             else:
-                                tests_passed = (res_ut.returncode == 0)
+                                tests_passed = (
+                                    res_ut.returncode == 0
+                                    and "Ran 0 tests" not in (res_ut.stderr or "")
+                                )
                     else:
                         tests_passed = False
                         ast_errors.append(f"Fallo en suite de pruebas pytest: {res_test.stderr or res_test.stdout}")
+                except subprocess.TimeoutExpired as ex:
+                    tests_passed = False
+                    tests_timed_out = True
+                    ast_errors.append(f"Timeout ejecutando verificador de pruebas: {ex}")
                 except Exception as ex:
                     tests_passed = False
                     ast_errors.append(f"Error ejecutando verificador de pruebas: {ex}")
-                tests_status = "PASS" if tests_passed else "FAIL"
+                if tests_timed_out:
+                    tests_status = "TIMEOUT"
+                else:
+                    tests_status = "NOT_REQUIRED" if zero_collected_not_required else ("PASS" if tests_passed else "FAIL")
             else:
                 tests_passed = not user_requested_tests
                 tests_status = "FAIL" if user_requested_tests else "NOT_REQUIRED"
@@ -930,12 +1027,14 @@ class AgentStateMachineController:
         program_passed = True
         program_output = ""
         target_script = None
+        executable_task_py_files = [f for f in task_py_files if os.path.basename(f) != "__init__.py"]
         if not has_exec_neg:
-            if "main.py" in task_modified_files:
+            execution_requested = any(k in user_goal_lower for k in ("ejecuta", "corre", "run"))
+            if execution_requested and "main.py" in task_modified_files:
                 target_script = "main.py"
-            elif task_py_files:
-                target_script = task_py_files[0]
-            elif any(k in user_goal_lower for k in ("ejecuta", "corre", "run")):
+            elif execution_requested and executable_task_py_files:
+                target_script = executable_task_py_files[0]
+            elif execution_requested:
                 main_candidates = [f for f in task_modified_files if f.endswith(".py") and not _is_test_file(f)]
                 if main_candidates:
                     target_script = main_candidates[0]
@@ -964,27 +1063,77 @@ class AgentStateMachineController:
         blocking_checks = []
         if not ast_valid:
             blocking_checks.append(f"ast_errors: {ast_errors}")
-        if not ruff_passed:
-            blocking_checks.append("ruff_failed")
+        if ruff_status == "FAIL" or (ruff_status == "NOT_RUN" and active_py_files):
+            blocking_checks.append(f"ruff_{ruff_status.lower()}")
         if tests_status == "FAIL" or not tests_passed:
             blocking_checks.append("tests_failed")
         if not program_passed:
             blocking_checks.append(f"program_failed ({target_script}): {program_output}")
 
-        success = (len(blocking_checks) == 0)
+        def _check_state(status: str) -> VerificationState:
+            return VerificationState(status) if status in VerificationState._value2member_map_ else VerificationState.ERROR
+
+        ast_required = bool(active_py_files)
+        ruff_required = bool(active_py_files)
+        tests_required = (
+            bool(task_test_files) or user_requested_tests
+        ) and os.environ.get("SKIP_SUBPROCESS_TESTS") != "1"
+        program_required = target_script is not None
+
+        checks = [
+            CheckEvidence(
+                "ast", "ast", ast_required, _check_state(ast_status),
+                task_id=task_id, attempt_id=attempt_id,
+                command="python -m ast", working_directory=self.workspace_dir,
+                affected_files=active_py_files,
+                details="; ".join(ast_errors) or None,
+            ),
+            CheckEvidence(
+                "ruff", "ruff", ruff_required, _check_state(ruff_status),
+                task_id=task_id, attempt_id=attempt_id,
+                command="python -m ruff check --isolated --no-cache --select E9,F63,F7,F82",
+                working_directory=self.workspace_dir,
+                affected_files=active_py_files,
+                details="; ".join(e for e in ast_errors if "ruff" in e.lower()) or None,
+            ),
+            CheckEvidence(
+                "tests", "test", tests_required, _check_state(tests_status),
+                task_id=task_id, attempt_id=attempt_id,
+                command=tests_command, working_directory=self.workspace_dir,
+                exit_code=tests_exit_code, stdout=tests_stdout, stderr=tests_stderr,
+                collected_tests=collected_tests, passed_tests=passed_tests,
+                failed_tests=failed_tests, skipped_tests=skipped_tests,
+            ),
+            CheckEvidence(
+                "program", "execution", program_required,
+                VerificationState.PASS if program_passed else VerificationState.FAIL,
+                task_id=task_id, attempt_id=attempt_id,
+                command=target_script, working_directory=self.workspace_dir,
+                stdout=program_output or None, details=program_output or None,
+            ),
+        ]
+
+        verification_result = VerificationEngine().evaluate_checks(checks, block=block_info)
+        success = verification_result.success
+
+        blocking_checks = []
+        if not success:
+            blocking_checks = [
+                f"{c.check_id}: {c.status.value}" for c in checks if c.required and c.status != VerificationState.PASS
+            ]
 
         logging.warning(
             f"[VERIFICATION_DECISION] goal='{user_goal}' success={success} "
-            f"ast={ast_status} tests={tests_status} ruff={ruff_status} "
-            f"program_passed={program_passed} blocking={blocking_checks}"
+            f"state={verification_result.state.value} ast={ast_status} tests={tests_status} "
+            f"ruff={ruff_status} program_passed={program_passed} blocking={blocking_checks}"
         )
         print(
             f"[VERIFICATION_DECISION] goal='{user_goal}' success={success} "
-            f"ast={ast_status} tests={tests_status} ruff={ruff_status} "
-            f"program_passed={program_passed} blocking={blocking_checks}"
+            f"state={verification_result.state.value} ast={ast_status} tests={tests_status} "
+            f"ruff={ruff_status} program_passed={program_passed} blocking={blocking_checks}"
         )
 
-        return {
+        result = {
             "success": success,
             "ast_status": ast_status,
             "ruff_status": ruff_status,
@@ -997,8 +1146,16 @@ class AgentStateMachineController:
             "ruff_passed": ruff_passed,
             "program_passed": program_passed,
             "program_output": program_output,
-            "blocking_checks": blocking_checks
+            "blocking_checks": blocking_checks,
+            "canonical_verification": verification_result.to_dict(),
+            "state": verification_result.state.value,
+            "authority": "VerificationEngine",
+            "checks": [c.to_dict() for c in checks],
+            "block_code": verification_result.block_code,
+            "block_description": verification_result.block_description,
+            "block_evidence": verification_result.block_evidence,
         }
+        return result
 
     def _stage_critic(self, _user_goal: str, verification: dict[str, Any]) -> str:
         """EvaluaciÃ³n crÃ­tica objetiva del diff, requisitos e integridad del workspace."""

@@ -1,16 +1,16 @@
-# Graph Report - CodeAgent  (2026-09-05)
+# Graph Report - CodeAgent-ci-recovery  (2026-12-03)
 
 ## Corpus Check
-- 227 files · ~166,120 words
+- 245 files · ~202,523 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3192 nodes · 4015 edges · 242 communities (204 shown, 38 thin omitted)
-- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 348 edges (avg confidence: 0.73)
+- 3389 nodes · 4404 edges · 248 communities (208 shown, 40 thin omitted)
+- Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 420 edges (avg confidence: 0.69)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e003667d`
+- Built from commit: `6c582779`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -46,26 +46,26 @@
 - ADR-001: Selección de smolagents como Motor ReAct
 - ADR-002: Proxy HTTP Multihilo Ligero Basado en http.server Nativo
 - ADR-003: Compatibilidad y Polyfill de Pydantic v2 con LiteLLM
-- agent_pipeline.py
+- save_session
 - get_model
-- mis_agentes_inteligentes/rag_tools
-- TestSDDConformance
+- .run
+- TestAgents
 - graphify.js
 - rules/graphify.md
 - workflows/graphify.md
 - CODEAGENT — PHASE F0: FINAL REPOSITORY INTEGRITY & POST-RECOVERY VALIDATION
-- __init__.py
+- _ContractWrapper
 - start_hub.sh
 - [2.2.0] - 2026-07-25
 - 🧪 Reporte Oficial de Benchmark Reales CodeAgent (v4.2 Enterprise)
-- ActionTaskContract
+- TestFeedbackLoopAndToolEvents
 - DatabaseManager
 - Correctness Properties
 - [2.3.0] - 2026-08-04
 - [2.4.0] - 2026-08-26
 - INV-001 — Pipeline Authority
 - [2.2.1] - 2026-07-26
-- event_bus.py
+- test_lifecycle_integrity.py
 - [2.5.0] - 2026-08-26
 - Design Document: CodeAgent SDD Contract
 - Components and Interfaces
@@ -87,19 +87,19 @@
 - Example Usage
 - EvidenceLogger
 - 📊 MAPA DE FLUJOS DE PERSISTENCIA ACTUALES
-- TestSSEEndpoint
+- EventBus
 - Dependencies
 - [6.11.0] - 2026-08-28
 - [6.2.0] - 2026-08-28
 - Testing Strategy
 - Security Considerations
 - INV-002 — TaskContract Authority
-- Diagnosis
+- SDDIntegrator
 - Audit Results by Requirement
-- UIManager
+- TestSDDConformance
 - PERSISTENCE CANONICALIZATION REPORT — Phase C3.1
-- .build_contract
-- Task
+- TestGraphifyContextRetrieval
+- .to_dict
 - TaskRouter
 - get_phase_cognitive_directive
 - G3_0_DESKTOP_UI_MODERNIZATION_AUDIT.md
@@ -133,7 +133,7 @@
 - SDD Change Impact Analysis Declaration
 - SDD Certification Report — Release v5.0.0
 - SDD Certification Report — Release [vX.Y.Z]
-- TestRuntimeRecoveryAndPauseSemantics
+- TestRuntimeBlockedAndAuthority
 - Runtime Audit Evidence — Release v5.0.0
 - Certification Environment Metadata — Release v5.0.0
 - main.py
@@ -149,20 +149,20 @@
 - Feature Runtime Evidence — SPEC-011
 - CodeAgentBenchmarkSuite
 - Migration Report: Legacy Orchestrator Verification (`orquestador_agente.py`)
-- GraphContextEngine
+- GraphCacheManager
 - SPEC-011/README.md
 - Migration Report: RAG Legacy Migration (`rag_tools.py` → `graph_context.py`)
 - Change Impact Analysis — AST Subgraph Context Retrieval & Impact Engine (SPEC-013)
 - SPEC-012 — Desktop Real-Time Pipeline EventSource Visualization
 - Change Impact Analysis — Desktop Real-Time Pipeline EventSource Visualization (SPEC-012)
-- mis_agentes_inteligentes.rag_tools
+- .build_contract
 - Feature Runtime Evidence — SPEC-012
-- RecoveryTaskContract
+- ChatTaskContract
 - ejecutar_agentes
 - SPEC-013 — AST Subgraph Context Retrieval & Impact Engine (Graphify Subgraph RAG)
 - Feature Runtime Evidence — SPEC-013
 - Migration Report: Session JSON Retirement (`session_manager.py` → `storage/database.py`)
-- tools.py
+- ejecutar_comando_terminal
 - SPEC-012/README.md
 - Migration Report: Legacy UI Deprecation (`app.py` Streamlit → `desktop_app.py` PyWebView)
 - TestRegressionSuite
@@ -176,11 +176,11 @@
 - Task Contract Compatibility Matrix
 - CODEAGENT — PHASE G2.1: GUI UX REFINEMENT & FEATURE POLISH AUDIT
 - exclude_patterns
-- EventBus
+- Fase 1 - P0 Integrity Hardening: informe de cierre
 - CODEAGENT — PHASE G1.0: DESKTOP PRODUCTIZATION READINESS AUDIT
-- _atomic_write_file
+- tools.py
 - CODEAGENT — PHASE G1.1: PORTABLE RUNTIME PROOF-OF-CONCEPT
-- _detectar_raiz_proyecto
+- ADR-004: Verification Authority and Canonical Task Lifecycle
 - compilerOptions
 - G3_4_FEATURE_PARITY_MIGRATION.md
 - G3_1_DESKTOP_UI_ARCHITECTURE.md
@@ -195,7 +195,7 @@
 - Coupling Analysis
 - Dependency Direction
 - Test Architecture
-- [6.3.0] - 2026-08-28
+- _run
 - Final Recommendation
 - Baseline
 - compilerOptions
@@ -204,9 +204,9 @@
 - CODEAGENT — PHASE G1.2: DATA & RUNTIME PORTABILITY PREPARATION
 - CODEAGENT — G2.3: DESKTOP PRODUCT VALIDATION & ACCEPTANCE AUDIT
 - CODEAGENT - PHASES C1 THROUGH D2 COMPLETE
-- check_ollama_running
+- check_server_running
 - CODEAGENT — PHASE G1.6: WINDOWS INSTALLER VALUE & ARCHITECTURE AUDIT
-- SDDIntegrator
+- mis_agentes_inteligentes.rag_tools
 - CODEAGENT — G2.5 IMPLEMENTATION PLAN
 - CODEAGENT — PHASE G1.7: WINDOWS INSTALLER IMPLEMENTATION
 - CODEAGENT — G2.3.1: PORTABLE DESKTOP LAUNCH FAILURE INVESTIGATION
@@ -214,7 +214,7 @@
 - CODEAGENT — G2.4.2 / VERIFICATION WORKSPACE & TEST DISCOVERY AUDIT
 - CODEAGENT — G2.4: DESKTOP RESOURCE PATH & CANCELLATION HOTFIX
 - CODEAGENT — G2.5 DESKTOP NEXT-PHASE ARCHITECTURE AUDIT
-- ToolType
+- ToolPolicyEnforcer
 - Executive Summary
 - CODEAGENT — G2.4.1: DESKTOP UI RUNTIME FAILURE
 - CODEAGENT — G2.4.3 VERIFICATION WORKSPACE PROPAGATION REPAIR
@@ -225,54 +225,60 @@
 - G3_3_FIRST_VERTICAL_SLICE.md
 - audit_tests.py
 - CODEAGENT — PHASE E0.7: TEST INFRASTRUCTURE RECOVERY & BASELINE RESTORATION REPORT
-- ExecutionLevel
-- TestAgents
+- agent_pipeline.py
+- G3_4_FEATURE_PARITY_MIGRATION_ITERATION_2.md
 - accidental_complexity.py
 - audit_dep.py
 - audit_god.py
 - audit_ownership.py
 - baseline_confidence.py
-- Event
+- G3_4_FEATURE_PARITY_MIGRATION_ITERATION_3_EDITOR.md
 - encoding_forensics.py
 - import_forensics.py
 - legacy_audit.py
-- integrator.py
+- G3_6_LEGACY_UI_RETIREMENT.md
 - regression_check.py
 - TestStateCheckpointing
 - React + TypeScript + Vite
 - .open_file_dialog
+- G3_6_1_POST_RETIREMENT_INTEGRITY_CORRECTION.md
+- mis_agentes_inteligentes/__init__.py
 - TestQAEdgeCasesAndNegativeScenarios
 - tsconfig.json
 - [6.9.0] - 2026-08-28
+- [6.4.0] - 2026-08-28
+- mis_agentes_inteligentes/rag_tools
+- conftest.py
+- TestRuntimeTerminalIntegrity
 
 ## God Nodes (most connected - your core abstractions)
-1. `AgentStateMachineController` - 65 edges
-2. `LocalCodeProxyHandler` - 37 edges
-3. `ExecutionLevel` - 34 edges
-4. `SDDIntegrator` - 32 edges
-5. `CODEAGENT — PHASE G1.5: PORTABLE DISTRIBUTION ARTIFACT VALIDATION` - 32 edges
-6. `TestSDDConformance` - 31 edges
-7. `DatabaseManager` - 30 edges
-8. `CODEAGENT — PHASE G2.1: GUI UX REFINEMENT & FEATURE POLISH AUDIT` - 29 edges
-9. `CODEAGENT — PHASE F0: FINAL REPOSITORY INTEGRITY & POST-RECOVERY VALIDATION` - 28 edges
-10. `CODEAGENT — PHASE G1.1: PORTABLE RUNTIME PROOF-OF-CONCEPT` - 28 edges
+1. `AgentStateMachineController` - 82 edges
+2. `DatabaseManager` - 43 edges
+3. `LocalCodeProxyHandler` - 37 edges
+4. `CodeAgentRuntime` - 37 edges
+5. `ExecutionLevel` - 36 edges
+6. `EventBus` - 35 edges
+7. `VerificationEngine` - 34 edges
+8. `SDDIntegrator` - 32 edges
+9. `CODEAGENT — PHASE G1.5: PORTABLE DISTRIBUTION ARTIFACT VALIDATION` - 32 edges
+10. `TestSDDConformance` - 31 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `_ContractWrapper` --uses--> `ActionTaskContract`  [INFERRED]
+  mis_agentes_inteligentes/agent_pipeline.py → sdd_contract/task_contract.py
+- `_ContractWrapper` --uses--> `ChatTaskContract`  [INFERRED]
+  mis_agentes_inteligentes/agent_pipeline.py → sdd_contract/task_contract.py
+- `_ContractWrapper` --uses--> `FeatureTaskContract`  [INFERRED]
+  mis_agentes_inteligentes/agent_pipeline.py → sdd_contract/task_contract.py
 - `_ContractWrapper` --uses--> `TaskRouter`  [INFERRED]
   mis_agentes_inteligentes/agent_pipeline.py → sdd_contract/task_router.py
 - `_ContractWrapper` --uses--> `TaskType`  [INFERRED]
   mis_agentes_inteligentes/agent_pipeline.py → sdd_contract/task_types.py
-- `ExecutionLevel` --uses--> `ActionTaskContract`  [INFERRED]
-  mis_agentes_inteligentes/agent_pipeline.py → sdd_contract/task_contract.py
-- `ExecutionLevel` --uses--> `ChatTaskContract`  [INFERRED]
-  mis_agentes_inteligentes/agent_pipeline.py → sdd_contract/task_contract.py
-- `ExecutionLevel` --uses--> `FeatureTaskContract`  [INFERRED]
-  mis_agentes_inteligentes/agent_pipeline.py → sdd_contract/task_contract.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (242 total, 38 thin omitted)
+## Communities (248 total, 40 thin omitted)
 
 ### Community 0 - "Canonical Architecture Analysis — CodeAgent v6.1"
 Cohesion: 0.06
@@ -280,7 +286,7 @@ Nodes (30): Análisis Comparativo, Análisis de Mecanismos Actuales, Análisis d
 
 ### Community 1 - "LocalCodeProxyHandler"
 Cohesion: 0.05
-Nodes (29): Módulo de Configuración Centralizado para CodeAgent Define variables de…, _get_process_creation_time(), get_sdd_health_dict(), handle_sse_events_dict(), _inc_metric(), _is_parent_alive(), LocalCodeProxyHandler, main() (+21 more)
+Nodes (30): Módulo de Configuración Centralizado para CodeAgent Define variables de…, _get_process_creation_time(), get_sdd_health_dict(), handle_sse_events_dict(), _inc_metric(), _is_parent_alive(), LocalCodeProxyHandler, main() (+22 more)
 
 ### Community 2 - "An�lisis de Violaciones del SDD Contract System"
 Cohesion: 0.05
@@ -288,7 +294,7 @@ Nodes (36): 1.1 Clasificaci�n Incorrecta (Requirement 1), 1.2 Fallback a LEVEL
 
 ### Community 3 - "CodeAgentRuntime"
 Cohesion: 0.10
-Nodes (11): CodeAgentRuntime, Any, Obtiene la información de la tarea, su estado actual y el último checkpoint., Motor de ejecución autónomo desacoplado para CodeAgent v6.1. Gestión semántica…, Lista las tareas recientes guardadas en SQLite., Pausa una tarea activa sin marcarla como cancelada., Reanuda una tarea pausada desde su último checkpoint en SQLite., Cancela definitivamente una tarea. (+3 more)
+Nodes (14): Event, CodeAgentRuntime, Any, Motor de ejecución autónomo desacoplado para CodeAgent v6.1. Gestión semántica…, Obtiene la información de la tarea, su estado actual y el último checkpoint., Fail-closed terminal decision based on the canonical verification authority., Lista las tareas recientes guardadas en SQLite., Pausa una tarea activa sin marcarla como cancelada. (+6 more)
 
 ### Community 4 - "Canonical Enforcement Audit (Phase C2.5)"
 Cohesion: 0.08
@@ -296,7 +302,7 @@ Nodes (24): Análisis de Adherencia, Análisis de Adherencia, Análisis de Adher
 
 ### Community 5 - "Changelog"
 Cohesion: 0.20
-Nodes (9): [4.2.0] - 2026-08-27, [6.0.0] - 2026-08-28, [6.10.0] - 2026-08-28, [6.4.0] - 2026-08-28, Added, Added, Added, Added (+1 more)
+Nodes (9): [4.2.0] - 2026-08-27, [6.0.0] - 2026-08-28, [6.10.0] - 2026-08-28, [6.3.0] - 2026-08-28, Added, Added, Added, Added (+1 more)
 
 ### Community 6 - "💻 CodeAgent (v6.3 SDD Certified & Canonical Baseline Recovered)"
 Cohesion: 0.11
@@ -316,11 +322,11 @@ Nodes (18): mis_agentes_inteligentes.tools, mis_agentes_inteligentes.tools.consu
 
 ### Community 10 - "AgentStateMachineController"
 Cohesion: 0.05
-Nodes (34): AgentStateMachineController, Any, EvaluaciÃ³n crÃ­tica objetiva del diff, requisitos e integridad del workspace., Controlador determinista de estados, enrutador adaptativo y gestor de…, Ejecuta el ciclo agÃ©ntico mediante la MÃ¡quina de Estados Determinista., Alias de compatibilidad hacia atrÃ¡s para la versiÃ³n v3.0., Reanuda la ejecuciÃ³n priorizando DatabaseManager/SQLite como Source of Truth.…, Genera un plan de acciÃ³n estructurado. (+26 more)
+Nodes (30): AgentStateMachineController, Controlador determinista de estados, enrutador adaptativo y gestor de…, get_db_manager(), TestVerifierAuthorityWiring, TEST 2: JSON legacy actúa como fallback cuando SQLite no tiene la sesión., TEST 3: JSON legacy se migra correctamente a SQLite en resume_session., TEST 4: _save_checkpoint escribe SQLite primero (Source of Truth)., TEST 5: Recovery/resume usa SQLite como Source of Truth. (+22 more)
 
 ### Community 11 - "set_active_workspace"
 Cohesion: 0.22
-Nodes (5): get_active_workspace(), Establece el directorio del espacio de trabajo activo de forma thread-safe para…, Devuelve el espacio de trabajo activo de forma thread-safe., set_active_workspace(), TestWorkspaceIsolation
+Nodes (5): _ps_folder_dialog(), Abre el diÃ¡logo nativo del SO para seleccionar una carpeta y cambiar el…, Establece el directorio del espacio de trabajo activo de forma thread-safe para…, set_active_workspace(), TestWorkspaceIsolation
 
 ### Community 12 - "Deep Architecture & Complexity Weight Audit — CodeAgent v6.1 (SDD Certified)"
 Cohesion: 0.10
@@ -347,8 +353,8 @@ Cohesion: 0.17
 Nodes (12): orquestador_agente.validar_sintaxis, orquestador_agente.aplicar, orquestador_agente.restaurar_agents, orquestador_agente.main, orquestador_agente, orquestador_agente.supervisor, orquestador_agente.backup_archivos_trabajo, orquestador_agente.restaurar_archivos_trabajo (+4 more)
 
 ### Community 18 - "TestTools"
-Cohesion: 0.16
-Nodes (9): editar_archivo_search_replace(), ejecutar_comando_terminal(), escribir_archivo_local(), Verifica automáticamente la sintaxis del archivo modificado (ej. ast.parse para…, Crea o sobreescribe un archivo local con el contenido proporcionado. Útil para…, Ejecuta un comando en la terminal del sistema operativo (ej. pytest, ls, pip…, IMPORTANTE: Úsala para modificar partes de un archivo SIN reescribirlo todo.…, _verificar_sintaxis_post_edicion() (+1 more)
+Cohesion: 0.11
+Nodes (17): _detectar_raiz_proyecto(), editar_archivo_search_replace(), escribir_archivo_local(), guardar_reporte(), leer_archivo_local(), listar_directorio_local(), Archiva el análisis para memoria a largo plazo. Args: analisis: El texto del…, Sube directorios hasta encontrar un marcador de raíz de repo (.git, AGENTS.md,… (+9 more)
 
 ### Community 19 - "mis_agentes_inteligentes/session_manager"
 Cohesion: 0.22
@@ -359,8 +365,8 @@ Cohesion: 0.22
 Nodes (9): mis_agentes_inteligentes.session_manager, mis_agentes_inteligentes.session_manager.init_sessions_dir, mis_agentes_inteligentes.session_manager.create_new_session, mis_agentes_inteligentes.session_manager.list_sessions, mis_agentes_inteligentes.session_manager.load_session, mis_agentes_inteligentes.session_manager.save_session, mis_agentes_inteligentes.session_manager.delete_session, mis_agentes_inteligentes.session_manager.rename_session (+1 more)
 
 ### Community 21 - "desktop_app.py"
-Cohesion: 0.15
-Nodes (19): find_free_port(), get_process_creation_time(), is_backend_compatible(), launch_ollama_bg(), launch_server_bg(), main(), CodeAgent Desktop Runner (v3.5) Lanza CodeAgent y Ollama automÃ¡ticamente en…, Retorna el timestamp de creaciÃ³n del proceso en segundos (Windows API /… (+11 more)
+Cohesion: 0.14
+Nodes (21): check_ollama_running(), find_free_port(), get_process_creation_time(), is_backend_compatible(), launch_ollama_bg(), launch_server_bg(), main(), CodeAgent Desktop Runner (v3.5) Lanza CodeAgent y Ollama automÃ¡ticamente en… (+13 more)
 
 ### Community 22 - "D1.5 Post-Extraction Architectural Audit Report (continued)"
 Cohesion: 0.05
@@ -380,7 +386,7 @@ Nodes (6): mis_agentes_inteligentes.agents, mis_agentes_inteligentes.agents.get_
 
 ### Community 26 - "DesktopIDEApi"
 Cohesion: 0.12
-Nodes (10): DesktopIDEApi, _ps_folder_dialog(), _ps_save_dialog(), API nativa expuesta al frontend de Javascript a travÃ©s de PyWebView., Abre el diÃ¡logo nativo del SO para seleccionar una carpeta y cambiar el…, Abre el diÃ¡logo nativo de Guardar Como para escribir contenido en disco., Guarda directamente el contenido del buffer en una ruta existente., Inicia una nueva ventana de la aplicaciÃ³n de escritorio (DESACTIVADA POR… (+2 more)
+Nodes (10): DesktopIDEApi, _ps_save_dialog(), API nativa expuesta al frontend de Javascript a travÃ©s de PyWebView., Abre el diÃ¡logo nativo de Guardar Como para escribir contenido en disco., Guarda directamente el contenido del buffer en una ruta existente., Inicia una nueva ventana de la aplicaciÃ³n de escritorio (DESACTIVADA POR…, Finaliza el proceso de la ventana y la aplicaciÃ³n., get_active_workspace() (+2 more)
 
 ### Community 28 - "ADR-001: Selección de smolagents como Motor ReAct"
 Cohesion: 0.40
@@ -394,25 +400,29 @@ Nodes (4): ADR-002: Proxy HTTP Multihilo Ligero Basado en http.server Nativo, Co
 Cohesion: 0.40
 Nodes (4): ADR-003: Compatibilidad y Polyfill de Pydantic v2 con LiteLLM, Consecuencias, Contexto, Decisión
 
-### Community 31 - "agent_pipeline.py"
-Cohesion: 0.08
-Nodes (19): Enum, CodeAgent v4.0 Deterministic State Machine Controller & Adaptive Pipeline…, Persiste el estado activo de la MÃ¡quina de Estados. Orden de autoridad…, State, CodeAgent Benchmark & Quality Metrics Engine Registra, calcula y persiste…, CodeAgent v4.2 Reproducible Benchmark Suite Suite estandarizada de 5 tareas…, load_session(), LEGACY SESSION COMPATIBILITY: Carga sesión JSON. DEPRECATED como autoridad… (+11 more)
+### Community 31 - "save_session"
+Cohesion: 0.50
+Nodes (4): LEGACY SESSION COMPATIBILITY: Guarda sesión JSON. DEPRECATED como autoridad…, LEGACY SESSION COMPATIBILITY: Renombra sesión JSON. DEPRECATED como autoridad…, rename_session(), save_session()
 
 ### Community 32 - "get_model"
 Cohesion: 0.08
 Nodes (19): get_model(), Instancia dinámicamente el modelo LiteLLMModel asegurando MODO LOCAL-ONLY…, patch, TEST 15 (No Exfiltración): Garantiza que el endpoint LLM resuelto apunta…, TEST 1: El proveedor predeterminado debe ser 'Ollama (Local)'., TEST 2: El modelo predeterminado debe ser 'qwen2.5-coder:14b'., TEST 3: La instanciación predeterminada de get_model() no requiere…, TEST 4: Un proveedor explícito 'OpenAI' debe ser RECHAZADO con ValueError. (+11 more)
 
-### Community 33 - "mis_agentes_inteligentes/rag_tools"
-Cohesion: 0.50
-Nodes (4): mis_agentes_inteligentes/rag_tools, rag_tools.init_chroma, rag_tools.indexar_directorio_local, rag_tools.preguntar_a_repositorio
+### Community 33 - ".run"
+Cohesion: 0.10
+Nodes (14): Any, EvaluaciÃ³n crÃ­tica objetiva del diff, requisitos e integridad del workspace., Determina el Nivel de EjecuciÃ³n Ã³ptimo usando la evaluaciÃ³n de complejidad y…, Persiste el estado activo de la MÃ¡quina de Estados. Orden de autoridad…, Ejecuta el ciclo agÃ©ntico mediante la MÃ¡quina de Estados Determinista., Alias de compatibilidad hacia atrÃ¡s para la versiÃ³n v3.0., Reanuda la ejecuciÃ³n priorizando DatabaseManager/SQLite como Source of Truth.…, Genera un plan de acciÃ³n estructurado. (+6 more)
 
-### Community 34 - "TestSDDConformance"
-Cohesion: 0.12
-Nodes (3): Garantiza que agent_pipeline y mis_agentes_inteligentes.agent_pipeline son el…, Comprueba el flujo real con 'Responde únicamente con OK.' y verifica las…, TestSDDConformance
+### Community 34 - "TestAgents"
+Cohesion: 0.29
+Nodes (3): Enrutador automático mejorado con scoring ponderado., route_prompt(), TestAgents
 
 ### Community 38 - "CODEAGENT — PHASE F0: FINAL REPOSITORY INTEGRITY & POST-RECOVERY VALIDATION"
 Cohesion: 0.05
 Nodes (41): 10. Test Reproducibility, 11. SDD Validation, 12. Architecture Validation, 13. Canonical Authority Validation, 14. Documentation Consistency, 15. Security / Repository Hygiene, 16. Performance Consistency, 17. Issue Classification (+33 more)
+
+### Community 39 - "_ContractWrapper"
+Cohesion: 0.20
+Nodes (3): _ContractWrapper, Wrapper to provide canonical TaskContract instances with expected interface.…, Delegate attribute access to the canonical contract for any other properties.
 
 ### Community 45 - "[2.2.0] - 2026-07-25"
 Cohesion: 0.50
@@ -422,13 +432,13 @@ Nodes (4): [2.2.0] - 2026-07-25, Added, Fixed, Refactored
 Cohesion: 0.50
 Nodes (3): 📈 KPIs Globales Acumulados, 🧪 Reporte Oficial de Benchmark Reales CodeAgent (v4.2 Enterprise), 📊 Resultados por Tarea de Ingeniería
 
-### Community 47 - "ActionTaskContract"
-Cohesion: 0.06
-Nodes (18): Quick audit check for canonical authorities., _ContractWrapper, Wrapper to provide canonical TaskContract instances with expected interface.…, Delegate attribute access to the canonical contract for any other properties., ActionTaskContract, ChatTaskContract, FeatureTaskContract, ABC (+10 more)
+### Community 47 - "TestFeedbackLoopAndToolEvents"
+Cohesion: 0.15
+Nodes (3): CodeAgent Benchmark & Quality Metrics Engine Registra, calcula y persiste…, object, TestFeedbackLoopAndToolEvents
 
 ### Community 48 - "DatabaseManager"
-Cohesion: 0.24
-Nodes (5): Connection, DatabaseManager, Any, Gestor de almacenamiento persistente SQLite multihilo seguro para CodeAgent…, Módulo de almacenamiento persistente local SQLite para CodeAgent v6.0…
+Cohesion: 0.11
+Nodes (11): Connection, Cursor, DatabaseManager, Any, Additive, idempotent migrations for lifecycle/block/attempt fields., Update task status and return whether the row was actually changed. When…, Atomically grant a new worker ownership of a recoverable task., Commit terminal state, recovery evidence and event as one SQLite transaction. (+3 more)
 
 ### Community 49 - "Correctness Properties"
 Cohesion: 0.22
@@ -450,9 +460,9 @@ Nodes (12): Audit, Certification, Evidence, Forbidden Behavior, INV-001 — Pipe
 Cohesion: 0.67
 Nodes (3): [2.2.1] - 2026-07-26, Added, Fixed
 
-### Community 54 - "event_bus.py"
-Cohesion: 0.18
-Nodes (5): get_event_bus(), Módulo de runtime autónomo y event bus para CodeAgent v6.0 Enterprise., Unit, Integration, Concurrency, and Lifecycle Tests for Real-Time SSE Endpoint…, Verifica la capacidad de autorecuperación TDD (FAIL -> DIAGNOSE -> REPLAN ->…, TestTDDRecoveryLoop
+### Community 54 - "test_lifecycle_integrity.py"
+Cohesion: 0.17
+Nodes (9): is_lifecycle_transition_allowed(), normalize_lifecycle_status(), Enum, Core domain types for SDD Contract system., Normalize persisted status strings (including legacy aliases)., Return True when ``current -> target`` is a canonical transition., Canonical lifecycle states persisted for a task. ``CREATED`` is kept as a…, TaskLifecycleState (+1 more)
 
 ### Community 55 - "[2.5.0] - 2026-08-26"
 Cohesion: 0.67
@@ -471,8 +481,8 @@ Cohesion: 0.67
 Nodes (3): [3.5.0] - 2026-08-27, Added, Fixed
 
 ### Community 62 - "VerificationEngine"
-Cohesion: 0.10
-Nodes (20): Enum, Core domain types for SDD Contract system., Verification result states., VerificationState, Any, Verification Engine for validating task results against criteria., Evaluate a single criterion against results. Args: criterion: The criterion to…, A single verification criterion. (+12 more)
+Cohesion: 0.08
+Nodes (27): Runs task-scoped checks and delegates the canonical decision to the engine., BlockReasonCode, Verification result states., Infrastructure / policy reasons that legitimately block a task., VerificationState, CheckEvidence, Any, Verification Engine for validating task results against criteria. (+19 more)
 
 ### Community 63 - "Workflow State Machines"
 Cohesion: 0.29
@@ -510,9 +520,9 @@ Nodes (16): Evidence, EvidenceLogger, EvidenceType, Enum, Evidence Logger for re
 Cohesion: 0.10
 Nodes (19): 1. CHECKPOINT GUARDADO — `_save_checkpoint()` (agent_pipeline.py:213-275), 2. RESUME SESSION — `resume_session()` (agent_pipeline.py:496-554), 3. SESSION MANAGER API — Funciones públicas (session_manager.py:126-147), 4. LOCALCODE SERVER — Endpoints de sesión (localcode_server.py), 5. DESKTOP STARTUP — desktop_app.py, 6. SERVER STARTUP — localcode_server.py, 7. RUNTIME RECOVERY — Otros puntos de lectura/escritura, ✅ CRITERIOS DE ACEPTACIÓN POST-CAMBIO (+11 more)
 
-### Community 76 - "TestSSEEndpoint"
-Cohesion: 0.14
-Nodes (7): TEST-007 (INV-008): Verifica que la ruta SSE esté registrada en…, TEST-001: Verifica suscripción, publicación y des-suscripción en EventBus., TEST-002: Verifica que la emisión de eventos preserve los tipos y estructura…, TEST-004: Verifica que un cliente SSE desconectado elimine su listener del…, TEST-005: Verifica que múltiples suscriptores concurrentes reciban el evento de…, TEST-006: Verifica que la suscripción a eventos pueda filtrarse por task_id de…, TestSSEEndpoint
+### Community 76 - "EventBus"
+Cohesion: 0.05
+Nodes (21): EventBus, get_event_bus(), Any, Bus de eventos persistente con patrón Observador (Event Sourcing)., Registra un callback de escucha de eventos en tiempo real., Elimina un callback de escucha., Persiste el evento en SQLite y notifica a todos los suscriptores activos., Notify listeners about an event already committed with a state transition. (+13 more)
 
 ### Community 77 - "Dependencies"
 Cohesion: 0.50
@@ -530,37 +540,37 @@ Nodes (4): Security Considerations, Security Controls, Security Requirements, Th
 Cohesion: 0.15
 Nodes (12): Audit, Certification, Evidence, Forbidden Behavior, INV-002 — TaskContract Authority, Preconditions, Related Modules, Related Tests (+4 more)
 
-### Community 83 - "Diagnosis"
-Cohesion: 0.10
-Nodes (17): Generate a new plan based on diagnosis., Determine if replanning should occur., Diagnosis, Plan, PlanStatus, PlanStep, Enum, Replanner with evidence-based triggers. (+9 more)
+### Community 83 - "SDDIntegrator"
+Cohesion: 0.05
+Nodes (42): Any, Integrator for SDD contract enforcement into existing agent_pipeline.py., Generate a new plan based on diagnosis., Ensure only one UI instance exists., Update existing UI instance., Get all evidence for a task., Integrates SDD contract enforcement into existing pipeline., Classify a prompt using the task router. (+34 more)
 
 ### Community 84 - "Audit Results by Requirement"
 Cohesion: 0.08
 Nodes (24): Audit Results by Requirement, Conclusion, Conformance Audit: SDD Contract System, Conformance Matrix, Executive Summary, IMMEDIATE (Blocker), MEDIUM TERM (High Priority), Parallel Architecture Risk (+16 more)
 
-### Community 85 - "UIManager"
-Cohesion: 0.10
-Nodes (15): Enum, UI Manager for enforcing single-instance policy., Represents a UI instance., Convert to dictionary for serialization., Manages UI lifecycle with single-instance policy., Create a new UI instance. Args: session_id: The current session ID ui_type:…, Update an existing UI instance. Does NOT create new instances. Args:…, Mark the UI instance as closed. (+7 more)
+### Community 85 - "TestSDDConformance"
+Cohesion: 0.06
+Nodes (17): Enum, UI Manager for enforcing single-instance policy., Represents a UI instance., Convert to dictionary for serialization., Manages UI lifecycle with single-instance policy., Create a new UI instance. Args: session_id: The current session ID ui_type:…, Update an existing UI instance. Does NOT create new instances. Args:…, Mark the UI instance as closed. (+9 more)
 
 ### Community 86 - "PERSISTENCE CANONICALIZATION REPORT — Phase C3.1"
 Cohesion: 0.11
 Nodes (17): 5 Fallos Pre-existentes (NO regresión C3.1), 📝 ARCHIVOS MODIFICADOS, 📊 BASELINE (Pre-cambios), 🔧 CAMBIOS IMPLEMENTADOS, 🎯 CONCLUSIÓN, ✅ DEFINITION OF DONE — VERIFICADO, 🗂️ DEPENDENCIAS LEGACY RESTANTES (Post-C3.1), Flujos de Persistencia ANTES (PERSISTENCE_FLOW_BEFORE.md) (+9 more)
 
-### Community 87 - ".build_contract"
-Cohesion: 0.14
-Nodes (9): Build a task contract using the canonical sdd_contract implementations., Test G: Garantiza que el contrato del prompt CHAT permanece intacto con…, Caso A — CHAT: Directiva de conversación con prohibiciones primarias., Caso B — ACTION: Acción primaria con prohibiciones secundarias de verificadores., Caso C — ACTION: Mayúsculas y acentos con prohibición de linter/AST., Caso D — CHAT: Verbos mutacionales negados., Caso E — CHAT: Prohibición explícita de acción primaria., Prueba del prompt ACTION exacto del requerimiento 4. (+1 more)
+### Community 87 - "TestGraphifyContextRetrieval"
+Cohesion: 0.08
+Nodes (12): TEST-010: Verificar invalidación de caché en memoria cuando mtime de graph.json…, TEST-011: Verificar que AgentPipeline._stage_explorer(user_goal) retorne…, TEST-001: Verificar extracción determinista por nombre de archivo exacto en…, TEST-002: Verificar extracción determinista por símbolo exacto en prompt., TEST-003: Verificar coincidencia por símbolo normalizado (case-folded /…, TEST-004: Verificar recorrido de 1-hop devolviendo llamadores, llamadas e…, TEST-005: Verificar profundidad depth=2 exclusivamente para tareas REFACTOR o…, TEST-006: Verificar ordenación determinista por prioridad (P1 Target > P2… (+4 more)
 
-### Community 88 - "Task"
-Cohesion: 0.12
-Nodes (11): Any, Convert to dictionary for serialization., Represents a task being executed., Check if task can still replan., Mark task as verified with results., Mark task as failed with evidence reference., Increment iteration count., Convert to dictionary for serialization. (+3 more)
+### Community 88 - ".to_dict"
+Cohesion: 0.29
+Nodes (5): Any, Convert to dictionary for serialization., Convert to dictionary for serialization., Result of task execution., TaskResult
 
 ### Community 89 - "TaskRouter"
-Cohesion: 0.14
-Nodes (17): TaskContract, Any, Task Router for classifying user prompts into task types., Normalize diacritics / accents from text while preserving original text., Apply decision rules to determine task type. Returns: The determined TaskType, Classifies incoming prompts into task types., Calculate confidence score for classification. Returns: Confidence score…, Generate human-readable reason for classification. Returns: Reason string… (+9 more)
+Cohesion: 0.16
+Nodes (13): Any, Task Router for classifying user prompts into task types., Normalize diacritics / accents from text while preserving original text., Apply decision rules to determine task type. Returns: The determined TaskType, Classifies incoming prompts into task types., Calculate confidence score for classification. Returns: Confidence score…, Generate human-readable reason for classification. Returns: Reason string…, Classify a user prompt into a task type. Args: prompt: The user's input prompt… (+5 more)
 
 ### Community 90 - "get_phase_cognitive_directive"
-Cohesion: 0.10
-Nodes (17): get_phase_cognitive_directive(), Any, Cognitive directives for each pipeline phase. Provides…, Devuelve la directiva cognitiva acotada a la fase activa. Parameters ----------…, Tests for cognitive directive extraction - D1 Phase. Verifies that…, Test cognitive directive generation after extraction., Known EXECUTE phase directive., Known VERIFY phase directive. (+9 more)
+Cohesion: 0.11
+Nodes (15): get_phase_cognitive_directive(), Any, Devuelve la directiva cognitiva acotada a la fase activa. Parameters ----------…, Test cognitive directive generation after extraction., Known EXECUTE phase directive., Known VERIFY phase directive., Known PLAN phase directive., Known EXPLORE phase directive. (+7 more)
 
 ### Community 91 - "G3_0_DESKTOP_UI_MODERNIZATION_AUDIT.md"
 Cohesion: 0.09
@@ -595,8 +605,8 @@ Cohesion: 0.15
 Nodes (12): Audit, Certification, Evidence, Forbidden Behavior, INV-004 — Intent Preservation, Preconditions, Related Modules, Related Tests (+4 more)
 
 ### Community 99 - "TestDesktopPipelineVisualization"
-Cohesion: 0.17
-Nodes (6): TEST-001: Verifica que localcode_claude_ui.html contenga las funciones de…, TEST-002: Verifica que la UI maneje eventos reales de STATE_ENTERED y…, TEST-003 (INV-008): Verifica que closePipelineSSE se invoque en el bloque…, TEST-005: Verifica que el temporizador estático falso secCount % 3 === 0 haya…, TEST-006: Verifica que la UI maneje errores de EventSource sin interrumpir el…, TestDesktopPipelineVisualization
+Cohesion: 0.14
+Nodes (7): TEST-001: Verifica que el frontend React implemente el contrato…, TEST-002: Verifica que la UI maneje eventos reales de STATE_ENTERED y…, TEST-003 (INV-008): Verifica que la limpieza se invoque., TEST-004: Verifica la correlación end-to-end entre task_id en UI request,…, TEST-005: Verifica que el temporizador estático falso secCount % 3 === 0 haya…, TEST-006: Verifica que la UI maneje errores de EventSource sin interrumpir el…, TestDesktopPipelineVisualization
 
 ### Community 101 - "Repository Hygiene Report — Phase C1 (Safe Repository Hygiene)"
 Cohesion: 0.14
@@ -615,8 +625,8 @@ Cohesion: 0.20
 Nodes (9): Certification Impact, Change Impact Analysis — SDD Governance Telemetry Endpoint, Description, Feature Title, Invariants NOT Affected, Modified Components, Potentially Affected Invariants, Required Regression Tests (+1 more)
 
 ### Community 105 - "App.tsx"
-Cohesion: 0.10
-Nodes (20): plugins, rules, react/only-export-components, react/rules-of-hooks, $schema, apiClient, TaskResponse, WorkspaceFile (+12 more)
+Cohesion: 0.07
+Nodes (32): plugins, rules, react/only-export-components, react/rules-of-hooks, $schema, ApiClient, TaskInfo, WorkspaceFile (+24 more)
 
 ### Community 106 - "INV-005 — Failure Containment"
 Cohesion: 0.15
@@ -731,16 +741,16 @@ Cohesion: 0.33
 Nodes (5): 1. HTTP SSE Event Stream Telemetry, 2. Server Log Trace Evidence, 3. Automated Test Suite Execution, Feature Runtime Evidence — SPEC-011, Summary
 
 ### Community 137 - "CodeAgentBenchmarkSuite"
-Cohesion: 0.21
-Nodes (6): CodeAgentBenchmarkSuite, Any, Exporta el reporte de benchmark en formato Markdown en…, Ejecutor automatizado de la Suite de 5 Benchmarks Reales de Ingeniería., Ejecuta la suite completa de 5 tareas y compila el informe comparativo., TestCodeAgentBenchmarkSuite
+Cohesion: 0.18
+Nodes (7): CodeAgentBenchmarkSuite, Any, CodeAgent v4.2 Reproducible Benchmark Suite Suite estandarizada de 5 tareas…, Exporta el reporte de benchmark en formato Markdown en…, Ejecutor automatizado de la Suite de 5 Benchmarks Reales de Ingeniería., Ejecuta la suite completa de 5 tareas y compila el informe comparativo., TestCodeAgentBenchmarkSuite
 
 ### Community 138 - "Migration Report: Legacy Orchestrator Verification (`orquestador_agente.py`)"
 Cohesion: 0.20
 Nodes (9): Before, Canonical Component, Compatibility, Consumers Migrated, Deprecation Status, Migration Report: Legacy Orchestrator Verification (`orquestador_agente.py`), Rollback, SDD Validation (+1 more)
 
-### Community 139 - "GraphContextEngine"
-Cohesion: 0.05
-Nodes (28): ContextBudgeter, ContextFormatter, GraphCacheManager, GraphContextEngine, Any, AST Subgraph Context Retrieval & Impact Engine (SPEC-013). Motor modular…, Extractor determinista de targets (archivos/símbolos) en 5 niveles sin LLM., Administrador de caché en memoria de graphify-out/graph.json basado en mtime. (+20 more)
+### Community 139 - "GraphCacheManager"
+Cohesion: 0.11
+Nodes (13): ContextBudgeter, ContextFormatter, GraphCacheManager, Any, AST Subgraph Context Retrieval & Impact Engine (SPEC-013). Motor modular…, Extractor determinista de targets (archivos/símbolos) en 5 niveles sin LLM., Administrador de caché en memoria de graphify-out/graph.json basado en mtime., Recuperador de subgrafos acotados (1-hop / 2-hop) con tipificación de… (+5 more)
 
 ### Community 141 - "Migration Report: RAG Legacy Migration (`rag_tools.py` → `graph_context.py`)"
 Cohesion: 0.20
@@ -758,17 +768,17 @@ Nodes (9): Failure Behavior, Intent, Invariants, Observability, Postconditions, 
 Cohesion: 0.22
 Nodes (8): Change Impact Analysis — Desktop Real-Time Pipeline EventSource Visualization (SPEC-012), Description, Feature Title, Invariants NOT Affected, Modified Components, Potentially Affected Invariants, Required Regression Tests, Required Runtime Evidence
 
-### Community 145 - "mis_agentes_inteligentes.rag_tools"
-Cohesion: 0.50
-Nodes (4): mis_agentes_inteligentes.rag_tools, mis_agentes_inteligentes.rag_tools.init_chroma, mis_agentes_inteligentes.rag_tools.indexar_directorio_local, mis_agentes_inteligentes.rag_tools.preguntar_a_repositorio
+### Community 145 - ".build_contract"
+Cohesion: 0.13
+Nodes (10): Build a task contract using the canonical sdd_contract implementations., Comprueba el flujo real con 'Responde únicamente con OK.' y verifica las…, Test G: Garantiza que el contrato del prompt CHAT permanece intacto con…, Caso A — CHAT: Directiva de conversación con prohibiciones primarias., Caso B — ACTION: Acción primaria con prohibiciones secundarias de verificadores., Caso C — ACTION: Mayúsculas y acentos con prohibición de linter/AST., Caso D — CHAT: Verbos mutacionales negados., Caso E — CHAT: Prohibición explícita de acción primaria. (+2 more)
 
 ### Community 146 - "Feature Runtime Evidence — SPEC-012"
 Cohesion: 0.33
 Nodes (5): 1. Desktop UI JavaScript SSE Contract, 2. End-to-End Task-ID Correlation, 3. Automated Test Suite Execution, Feature Runtime Evidence — SPEC-012, Summary
 
-### Community 147 - "RecoveryTaskContract"
-Cohesion: 0.13
-Nodes (7): Contract for RECOVERY tasks - state restoration., Compatibility property for pipeline verification check., Compatibility property for pipeline test requirement check., Compatibility property for execution phase requirement., Compatibility property for tool usage allowance., Compatibility property for filesystem modification allowance., RecoveryTaskContract
+### Community 147 - "ChatTaskContract"
+Cohesion: 0.06
+Nodes (23): Get the appropriate contract for a task type., ChatTaskContract, FeatureTaskContract, ABC, Task Contract implementations for SDD. Enforces behavioral boundaries per task…, Base interface for all task contracts., Contract for RECOVERY tasks - state restoration., Return set of tools allowed for this task type. (+15 more)
 
 ### Community 148 - "ejecutar_agentes"
 Cohesion: 0.16
@@ -786,9 +796,9 @@ Nodes (8): 1. Pre-Implementation TDD RED Baseline Evidence, 2. Controlled TDD GR
 Cohesion: 0.20
 Nodes (9): Before, Canonical Component, Compatibility, Consumers Migrated, Deprecation Status, Migration Report: Session JSON Retirement (`session_manager.py` → `storage/database.py`), Rollback, SDD Validation (+1 more)
 
-### Community 152 - "tools.py"
-Cohesion: 0.29
-Nodes (4): is_command_approved(), is_sensitive_command(), pre_approve_command(), TestTerminalHITLApproval
+### Community 152 - "ejecutar_comando_terminal"
+Cohesion: 0.18
+Nodes (6): ejecutar_comando_terminal(), is_command_approved(), is_sensitive_command(), pre_approve_command(), Ejecuta un comando en la terminal del sistema operativo (ej. pytest, ls, pip…, TestTerminalHITLApproval
 
 ### Community 154 - "Migration Report: Legacy UI Deprecation (`app.py` Streamlit → `desktop_app.py` PyWebView)"
 Cohesion: 0.20
@@ -826,15 +836,15 @@ Nodes (29): 10. Result & Verification UX, 11. Workspace UX, 12. Task Input UX, 1
 Cohesion: 0.06
 Nodes (30): app_directories, app_files, exclude_patterns, pip_packages, python_dir, python_url, .agents, *.db (+22 more)
 
-### Community 166 - "EventBus"
-Cohesion: 0.13
-Nodes (7): EventBus, Any, Bus de eventos persistente con patrón Observador (Event Sourcing)., Persiste el evento en SQLite y notifica a todos los suscriptores activos., Obtiene la corriente de eventos guardados para reconstruir el estado visual en…, TEST-004: Verifica la correlación end-to-end entre task_id en UI request,…, TestRuntimeAndStorage
+### Community 166 - "Fase 1 - P0 Integrity Hardening: informe de cierre"
+Cohesion: 0.29
+Nodes (6): Fase 1 - P0 Integrity Hardening: informe de cierre, Implementado, Recomendacion Fase 2, Resultado, Riesgos residuales y deuda tecnica, Validacion final
 
 ### Community 167 - "CODEAGENT — PHASE G1.0: DESKTOP PRODUCTIZATION READINESS AUDIT"
 Cohesion: 0.07
 Nodes (28): 10. Standalone Execution Matrix, 11. Packaging Feasibility Matrix, 12. PyInstaller Assessment, 13. Nuitka Assessment, 14. Alternative Assessment: Portable Embedded Python, 15. Desktop Lifecycle Risk Assessment, 16. Existing Test Coverage, 17. Missing Test Evidence (+20 more)
 
-### Community 168 - "_atomic_write_file"
+### Community 168 - "tools.py"
 Cohesion: 0.16
 Nodes (8): _atomic_write_file(), check_tool_permission(), PermissionLevel, Enum, Escribe un archivo de forma atómica con limpieza segura de temporales en caso…, Niveles de autorización para la ejecución segura de herramientas agénticas., Valida si el permiso actual autoriza la ejecución de la herramienta., TestTechnicalQualityRefactor
 
@@ -842,9 +852,9 @@ Nodes (8): _atomic_write_file(), check_tool_permission(), PermissionLevel, Enum,
 Cohesion: 0.07
 Nodes (28): 10. Desktop Server Result, 11. Real Desktop Task Result, 12. SQLite Result, 13. Git Dependency Result, 14. Working Directory Result, 15. Environment Variable Result, 16. Clean-Machine Result, 17. PyInstaller Comparison (+20 more)
 
-### Community 170 - "_detectar_raiz_proyecto"
-Cohesion: 0.15
-Nodes (10): _detectar_raiz_proyecto(), guardar_reporte(), leer_archivo_local(), listar_directorio_local(), Archiva el análisis para memoria a largo plazo. Args: analisis: El texto del…, Sube directorios hasta encontrar un marcador de raíz de repo (.git, AGENTS.md,…, Lista los archivos y carpetas de un directorio local y devuelve el contenido…, Lee el contenido de un archivo local en tu disco duro para poder analizar su… (+2 more)
+### Community 170 - "ADR-004: Verification Authority and Canonical Task Lifecycle"
+Cohesion: 0.33
+Nodes (5): ADR-004: Verification Authority and Canonical Task Lifecycle, Consequences, Context, Decision, Status
 
 ### Community 171 - "compilerOptions"
 Cohesion: 0.08
@@ -934,17 +944,17 @@ Nodes (23): 10. Error UX Assessment, 11. Verification UX Assessment, 12. Workspa
 Cohesion: 0.08
 Nodes (23): Architecture Health Score (0-5), Canonical Authority Matrix, CODEAGENT - PHASES C1 THROUGH D2 COMPLETE, D2 Complete - Global Architecture Audit Finalized, Dependency Architecture, Documentation / Traceability, Essential vs Accidental Complexity, Executive Summary (+15 more)
 
-### Community 197 - "check_ollama_running"
-Cohesion: 0.31
-Nodes (6): check_ollama_running(), check_server_running(), Verifica si el servicio Ollama estÃ¡ activo en el puerto 11434., Comprueba si un servidor backend compatible y propio responde en la URL de…, patch, TestDesktopApp
+### Community 197 - "check_server_running"
+Cohesion: 0.33
+Nodes (5): check_server_running(), Comprueba si un servidor backend compatible y propio responde en la URL de…, Exception, patch, TestDesktopApp
 
 ### Community 198 - "CODEAGENT — PHASE G1.6: WINDOWS INSTALLER VALUE & ARCHITECTURE AUDIT"
 Cohesion: 0.09
 Nodes (22): 10. Windows/UAC Analysis, 11. Shell Integration Analysis, 12. Update Model, 13. Installer Technology Comparison, 14. Packaging Boundary, 15. Security Analysis, 16. Rollback Analysis, 17. Architectural Impact (+14 more)
 
-### Community 199 - "SDDIntegrator"
-Cohesion: 0.11
-Nodes (14): Any, Ensure only one UI instance exists., Update existing UI instance., Get all evidence for a task., Integrates SDD contract enforcement into existing pipeline., Get the appropriate contract for a task type., Classify a prompt using the task router., Enforce tool policy for a task type. (+6 more)
+### Community 199 - "mis_agentes_inteligentes.rag_tools"
+Cohesion: 0.50
+Nodes (4): mis_agentes_inteligentes.rag_tools, mis_agentes_inteligentes.rag_tools.init_chroma, mis_agentes_inteligentes.rag_tools.indexar_directorio_local, mis_agentes_inteligentes.rag_tools.preguntar_a_repositorio
 
 ### Community 200 - "CODEAGENT — G2.5 IMPLEMENTATION PLAN"
 Cohesion: 0.10
@@ -974,9 +984,9 @@ Nodes (16): 10. Baseline Comparison, 11. SDD, 12. Architectural Impact, 13. Risk
 Cohesion: 0.12
 Nodes (16): 10. Recommended G2.5 Scope, 11. Explicitly Rejected Work, 12. No Changes, 13. Conclusion, 1. Objective, 2. Baseline, 3. Architecture Map, 4. Evidence (+8 more)
 
-### Community 207 - "ToolType"
-Cohesion: 0.12
-Nodes (13): Return set of tools allowed for this task type., Tool categorization for policy enforcement., ToolType, Tool Policy Enforcer for controlling tool access by task type., Get all blocked tools for a task type., Policy defining allowed tools for a task type., Enforce tool policy by filtering requested tools. Args: task_type: The task…, Controls tool access by task type. (+5 more)
+### Community 207 - "ToolPolicyEnforcer"
+Cohesion: 0.13
+Nodes (10): Tool Policy Enforcer for controlling tool access by task type., Get all blocked tools for a task type., Policy defining allowed tools for a task type., Enforce tool policy by filtering requested tools. Args: task_type: The task…, Controls tool access by task type., Initialize tool policies for each task type., Check if a tool is allowed for a task type. Args: task_type: The task type…, Get all allowed tools for a task type. (+2 more)
 
 ### Community 208 - "Executive Summary"
 Cohesion: 0.12
@@ -1018,45 +1028,57 @@ Nodes (7): classify_tests(), count_test_files(), count_test_methods(), Test Arch
 Cohesion: 0.29
 Nodes (6): 1. RESUMEN EJECUTIVO, 2. COMPARATIVA DE BASELINE REAL: E0.6 VS E0.7, 3. CLASIFICACIÓN ESTRICTA DEL UNIVERSO DE DEFECTOS DE COLECCIÓN Y EJECUCIÓN, 4. IMPACTO ARQUITECTÓNICO Y VERIFICACIÓN SDD, 5. PRÓXIMOS PASOS (FASE E1 / D3), CODEAGENT — PHASE E0.7: TEST INFRASTRUCTURE RECOVERY & BASELINE RESTORATION REPORT
 
-### Community 218 - "ExecutionLevel"
-Cohesion: 0.09
-Nodes (12): ComplexityRiskEvaluator, ExecutionLevel, Evaluador determinista de complejidad, alcance e impacto en workspace., Determina el Nivel de EjecuciÃ³n Ã³ptimo usando la evaluaciÃ³n de complejidad y…, object, TestFeedbackLoopAndToolEvents, Test F: Desktop y backend obtienen la versión exactamente desde la misma fuente…, Test D: El puerto seleccionado por Desktop se asigna de forma explícita al… (+4 more)
+### Community 218 - "agent_pipeline.py"
+Cohesion: 0.06
+Nodes (32): Quick audit check for canonical authorities., ComplexityRiskEvaluator, ExecutionLevel, Enum, CodeAgent v4.0 Deterministic State Machine Controller & Adaptive Pipeline…, Evaluador determinista de complejidad, alcance e impacto en workspace., State, TaskContract (+24 more)
 
-### Community 219 - "TestAgents"
-Cohesion: 0.29
-Nodes (3): Enrutador automático mejorado con scoring ponderado., route_prompt(), TestAgents
+### Community 219 - "G3_4_FEATURE_PARITY_MIGRATION_ITERATION_2.md"
+Cohesion: 0.10
+Nodes (19): Architecture Impact, Audit Evidence, Backend Contracts Used, Baseline, Changes, Components Created, Decision, Dependencies Added (+11 more)
 
-### Community 225 - "Event"
-Cohesion: 0.22
-Nodes (5): Event, Registra un callback de escucha de eventos en tiempo real., Elimina un callback de escucha., Inicia una nueva tarea agéntica de forma asíncrona y la registra en SQLite., TEST-003: Verifica que handle_sse_events_dict formatee correctamente un evento…
+### Community 225 - "G3_4_FEATURE_PARITY_MIGRATION_ITERATION_3_EDITOR.md"
+Cohesion: 0.11
+Nodes (18): Architectural Boundary, Architectural Impact, Backend Contract Evidence, Baseline, Decision, Files Changed, Files NOT Changed, Implementation (+10 more)
 
-### Community 229 - "integrator.py"
-Cohesion: 0.33
-Nodes (7): Integrator for SDD contract enforcement into existing agent_pipeline.py., Enum, Task data model for execution tracking., Status of task execution., Workflow phases for tasks., TaskStatus, WorkflowPhase
+### Community 229 - "G3_6_LEGACY_UI_RETIREMENT.md"
+Cohesion: 0.12
+Nodes (16): 10. Validation Results, 11. Regression Classification, 12. Architectural Impact, 13. Risk, 14. Rollback Strategy, 15. What was NOT modified, 16. Final Decision, 1. Objective (+8 more)
 
 ### Community 235 - "React + TypeScript + Vite"
 Cohesion: 0.50
 Nodes (3): Expanding the Oxlint configuration, React Compiler, React + TypeScript + Vite
 
+### Community 237 - "G3_6_1_POST_RETIREMENT_INTEGRITY_CORRECTION.md"
+Cohesion: 0.14
+Nodes (13): 10. Risk, 11. Rollback, 12. What Was NOT Modified, 13. Final Decision, 1. Objective, 2. Baseline, 3. Evidence, 4. Corrections (+5 more)
+
+### Community 238 - "mis_agentes_inteligentes/__init__.py"
+Cohesion: 0.50
+Nodes (3): _bind_module(), Package mis_agentes_inteligentes with stable legacy import aliases., Bind a submodule to its legacy top-level alias without duplicating it.
+
+### Community 245 - "mis_agentes_inteligentes/rag_tools"
+Cohesion: 0.50
+Nodes (4): mis_agentes_inteligentes/rag_tools, rag_tools.init_chroma, rag_tools.indexar_directorio_local, rag_tools.preguntar_a_repositorio
+
 ## Knowledge Gaps
-- **1470 isolated node(s):** `$schema`, `typescript`, `oxc`, `react/rules-of-hooks`, `warn` (+1465 more)
+- **1544 isolated node(s):** `$schema`, `typescript`, `oxc`, `react/rules-of-hooks`, `warn` (+1539 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **38 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **40 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `AgentStateMachineController` connect `AgentStateMachineController` to `Event`, `TestDiagnoseRootCauseAndVersion`, `CodeAgentRuntime`, `TestSDDConformance`, `BenchmarkMetricsCollector`, `CodeAgentBenchmarkSuite`, `TestStateCheckpointing`, `GraphContextEngine`, `ActionTaskContract`, `event_bus.py`, `TaskRouter`, `ExecutionLevel`, `TestRuntimeRecoveryAndPauseSemantics`, `agent_pipeline.py`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
-- **Why does `ExecutionLevel` connect `ExecutionLevel` to `TestDiagnoseRootCauseAndVersion`, `TestSDDConformance`, `BenchmarkMetricsCollector`, `CodeAgentBenchmarkSuite`, `AgentStateMachineController`, `GraphContextEngine`, `TestStateCheckpointing`, `ActionTaskContract`, `.build_contract`, `TaskRouter`, `TestRuntimeRecoveryAndPauseSemantics`, `TestTaskContractCanonical`, `agent_pipeline.py`?**
-  _High betweenness centrality (0.020) - this node is a cross-community bridge._
-- **Why does `GraphContextEngine` connect `GraphContextEngine` to `AgentStateMachineController`, `ActionTaskContract`, `TaskRouter`, `ExecutionLevel`, `agent_pipeline.py`?**
-  _High betweenness centrality (0.018) - this node is a cross-community bridge._
-- **Are the 29 inferred relationships involving `AgentStateMachineController` (e.g. with `GraphContextEngine` and `ActionTaskContract`) actually correct?**
-  _`AgentStateMachineController` has 29 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `AgentStateMachineController` connect `AgentStateMachineController` to `.run`, `TestDiagnoseRootCauseAndVersion`, `CodeAgentRuntime`, `BenchmarkMetricsCollector`, `CodeAgentBenchmarkSuite`, `TestStateCheckpointing`, `EventBus`, `TestFeedbackLoopAndToolEvents`, `ChatTaskContract`, `TestSDDConformance`, `test_lifecycle_integrity.py`, `TaskRouter`, `agent_pipeline.py`, `TestRuntimeBlockedAndAuthority`, `VerificationEngine`?**
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._
+- **Why does `LocalCodeProxyHandler` connect `LocalCodeProxyHandler` to `get_model`, `agent_pipeline.py`, `TestDesktopPipelineVisualization`, `EventBus`?**
+  _High betweenness centrality (0.017) - this node is a cross-community bridge._
+- **Why does `ejecutar_agentes()` connect `ejecutar_agentes` to `get_model`, `TestAgents`, `agents.py`, `.build_contract`, `DesktopIDEApi`, `main.py`?**
+  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+- **Are the 39 inferred relationships involving `AgentStateMachineController` (e.g. with `GraphContextEngine` and `ActionTaskContract`) actually correct?**
+  _`AgentStateMachineController` has 39 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 17 inferred relationships involving `DatabaseManager` (e.g. with `Event` and `EventBus`) actually correct?**
+  _`DatabaseManager` has 17 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 6 inferred relationships involving `LocalCodeProxyHandler` (e.g. with `TestDesktopPipelineVisualization` and `TestE2ESystemSuite`) actually correct?**
   _`LocalCodeProxyHandler` has 6 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 19 inferred relationships involving `ExecutionLevel` (e.g. with `GraphContextEngine` and `ActionTaskContract`) actually correct?**
-  _`ExecutionLevel` has 19 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 19 inferred relationships involving `SDDIntegrator` (e.g. with `EvidenceLogger` and `Diagnosis`) actually correct?**
-  _`SDDIntegrator` has 19 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 17 inferred relationships involving `CodeAgentRuntime` (e.g. with `AgentStateMachineController` and `EventBus`) actually correct?**
+  _`CodeAgentRuntime` has 17 INFERRED edges - model-reasoned connections that need verification._

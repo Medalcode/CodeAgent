@@ -1,20 +1,24 @@
 import json
 import os
+import platform
 import sqlite3
 import threading
 import time
 from typing import Any
 
-import platform
+from sdd_contract.task_types import is_lifecycle_transition_allowed, normalize_lifecycle_status
+
 
 def _resolve_default_db_path() -> str:
     env_path = os.getenv("CODEAGENT_DB_PATH")
     if env_path:
         return env_path
 
-    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    if os.path.exists(os.path.join(base_dir, ".git")) or os.path.exists(os.path.join(base_dir, "AGENTS.md")):
-        return os.path.join(base_dir, "codeagent_desktop.db")
+    package_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    workspace_dir = os.path.dirname(package_dir)
+    for base_dir in (workspace_dir, package_dir):
+        if os.path.exists(os.path.join(base_dir, ".git")) or os.path.exists(os.path.join(base_dir, "AGENTS.md")):
+            return os.path.join(base_dir, "codeagent_desktop.db")
 
     if platform.system() == "Windows":
         appdata = os.environ.get("APPDATA") or os.path.expanduser("~\\AppData\\Roaming")
@@ -63,6 +67,11 @@ class DatabaseManager:
                 updated_at REAL NOT NULL
             );
             """)
+            # Additive migration: an attempt is the lease held by one worker.
+            # SQLite has no portable ADD COLUMN IF NOT EXISTS syntax.
+            columns = {row[1] for row in cursor.execute("PRAGMA table_info(tasks)")}
+            if "attempt_id" not in columns:
+                cursor.execute("ALTER TABLE tasks ADD COLUMN attempt_id TEXT")
 
             # Tabla de Checkpoints de Estado
             cursor.execute("""
@@ -102,38 +111,188 @@ class DatabaseManager:
             );
             """)
 
+            self._migrate_tasks_table(cursor)
             conn.commit()
 
+    @staticmethod
+    def _migrate_tasks_table(cursor: sqlite3.Cursor) -> None:
+        """Additive, idempotent migrations for lifecycle/block/attempt fields."""
+        cursor.execute("PRAGMA table_info(tasks)")
+        existing = {row[1] for row in cursor.fetchall()}
+        additions = {
+            "attempt_id": "TEXT",
+            "execution_generation": "INTEGER NOT NULL DEFAULT 1",
+            "block_code": "TEXT",
+            "block_description": "TEXT",
+            "block_evidence_json": "TEXT",
+            "blocked_at": "REAL",
+        }
+        for column, ddl in additions.items():
+            if column not in existing:
+                cursor.execute(f"ALTER TABLE tasks ADD COLUMN {column} {ddl}")
+
     # --- OPERACIONES DE TAREAS ---
-    def create_task(self, task_id: str, project_path: str, goal: str, execution_level: str) -> dict[str, Any]:
+    def create_task(
+        self,
+        task_id: str,
+        project_path: str,
+        goal: str,
+        execution_level: str,
+        status: str = "CREATED",
+        attempt_id: str | None = None,
+    ) -> dict[str, Any]:
         now = time.time()
         with _DB_LOCK, self._get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute(
                 """
-                INSERT INTO tasks (id, project_path, goal, execution_level, status, current_state, created_at, updated_at)
-                VALUES (?, ?, ?, ?, 'CREATED', 'INIT', ?, ?)
+                INSERT INTO tasks (
+                    id, project_path, goal, execution_level, status, current_state,
+                    created_at, updated_at, attempt_id, execution_generation
+                )
+                VALUES (?, ?, ?, ?, ?, 'INIT', ?, ?, ?, 1)
                 """,
-                (task_id, project_path, goal, execution_level, now, now)
+                (task_id, project_path, goal, execution_level, status, now, now, attempt_id)
             )
             conn.commit()
         return self.get_task(task_id)
 
-    def update_task_status(self, task_id: str, status: str, current_state: str | None = None) -> None:
+    def update_task_status(
+        self,
+        task_id: str,
+        status: str,
+        current_state: str | None = None,
+        expected_statuses: tuple[str, ...] | None = None,
+        expected_attempt_id: str | None = None,
+        block_info: dict[str, Any] | None = None,
+        clear_block: bool = False,
+    ) -> bool:
+        """Update task status and return whether the row was actually changed.
+
+        When ``expected_statuses`` is provided the update is a compare-and-set:
+        it only applies if the persisted status is still one of the expected
+        values. ``expected_attempt_id`` prevents stale workers from a previous
+        execution generation from overwriting a resumed task.
+        """
+        target = normalize_lifecycle_status(status)
+        if target is None:
+            return False
         now = time.time()
         with _DB_LOCK, self._get_connection() as conn:
             cursor = conn.cursor()
-            if current_state:
+            row = cursor.execute("SELECT status FROM tasks WHERE id = ?", (task_id,)).fetchone()
+            if not row:
+                return False
+            current = row[0]
+            if not is_lifecycle_transition_allowed(current, target) and current != status:
+                return False
+            block_clause = ""
+            block_args: tuple[Any, ...] = ()
+            if block_info and target.value == "BLOCKED":
+                block_clause = (
+                    ", block_code = ?, block_description = ?, block_evidence_json = ?, blocked_at = ?"
+                )
+                block_args = (
+                    block_info.get("code"),
+                    block_info.get("description"),
+                    json.dumps(block_info.get("evidence"), ensure_ascii=False)
+                    if block_info.get("evidence") is not None else None,
+                    now,
+                )
+            elif clear_block:
+                block_clause = (
+                    ", block_code = NULL, block_description = NULL, block_evidence_json = NULL, blocked_at = NULL"
+                )
+            attempt_clause = " AND attempt_id = ?" if expected_attempt_id is not None else ""
+            attempt_args: tuple[Any, ...] = (expected_attempt_id,) if expected_attempt_id is not None else ()
+            if expected_statuses:
+                placeholders = ", ".join("?" for _ in expected_statuses)
+                if current_state:
+                    cursor.execute(
+                        f"UPDATE tasks SET status = ?, current_state = ?, updated_at = ?{block_clause} "
+                        f"WHERE id = ? AND status IN ({placeholders}){attempt_clause}",
+                        (status, current_state, now, *block_args, task_id, *expected_statuses, *attempt_args),
+                    )
+                else:
+                    cursor.execute(
+                        f"UPDATE tasks SET status = ?, updated_at = ?{block_clause} "
+                        f"WHERE id = ? AND status IN ({placeholders}){attempt_clause}",
+                        (status, now, *block_args, task_id, *expected_statuses, *attempt_args),
+                    )
+            elif current_state:
                 cursor.execute(
-                    "UPDATE tasks SET status = ?, current_state = ?, updated_at = ? WHERE id = ?",
-                    (status, current_state, now, task_id)
+                    f"UPDATE tasks SET status = ?, current_state = ?, updated_at = ?{block_clause} "
+                    f"WHERE id = ?{attempt_clause}",
+                    (status, current_state, now, *block_args, task_id, *attempt_args)
                 )
             else:
                 cursor.execute(
-                    "UPDATE tasks SET status = ?, updated_at = ? WHERE id = ?",
-                    (status, now, task_id)
+                    f"UPDATE tasks SET status = ?, updated_at = ?{block_clause} WHERE id = ?{attempt_clause}",
+                    (status, now, *block_args, task_id, *attempt_args)
                 )
+            changed = cursor.rowcount > 0
             conn.commit()
+            return changed
+
+    def claim_task_attempt(self, task_id: str, attempt_id: str, expected_statuses: tuple[str, ...]) -> bool:
+        """Atomically grant a new worker ownership of a recoverable task."""
+        now = time.time()
+        placeholders = ", ".join("?" for _ in expected_statuses)
+        with _DB_LOCK, self._get_connection() as conn:
+            cursor = conn.execute(
+                f"UPDATE tasks SET status = 'RUNNING', attempt_id = ?, updated_at = ?, "
+                f"block_code = NULL, block_description = NULL, block_evidence_json = NULL, blocked_at = NULL "
+                f"WHERE id = ? AND status IN ({placeholders})",
+                (attempt_id, now, task_id, *expected_statuses),
+            )
+            conn.commit()
+            return cursor.rowcount > 0
+
+    def finalize_task_attempt(
+        self, *, task_id: str, attempt_id: str, status: str, checkpoint_state: str,
+        checkpoint_plan: str | None, failed_verification: dict | None, replans_count: int,
+        event_type: str, event_payload: dict[str, Any],
+        block_info: dict[str, Any] | None = None,
+    ) -> bool:
+        """Commit terminal state, recovery evidence and event as one SQLite transaction."""
+        if status not in {"COMPLETED", "FAILED", "BLOCKED", "CANCELLED"}:
+            raise ValueError(f"not a terminal task status: {status}")
+        now = time.time()
+        failed_json = json.dumps(failed_verification, ensure_ascii=False) if failed_verification else None
+        block_clause = ""
+        block_args: tuple[Any, ...] = ()
+        if status == "BLOCKED" and block_info:
+            block_clause = (
+                ", block_code = ?, block_description = ?, block_evidence_json = ?, blocked_at = ?"
+            )
+            block_args = (
+                block_info.get("code"),
+                block_info.get("description"),
+                json.dumps(block_info.get("evidence"), ensure_ascii=False)
+                if block_info.get("evidence") is not None else None,
+                now,
+            )
+        with _DB_LOCK, self._get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                f"UPDATE tasks SET status = ?, current_state = ?, updated_at = ?{block_clause} "
+                "WHERE id = ? AND status = 'RUNNING' AND attempt_id = ?",
+                (status, checkpoint_state, now, *block_args, task_id, attempt_id),
+            )
+            if cursor.rowcount != 1:
+                conn.rollback()
+                return False
+            cursor.execute(
+                "INSERT INTO checkpoints (task_id, state, plan, failed_verification_json, replans_count, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (task_id, checkpoint_state, checkpoint_plan, failed_json, replans_count, now),
+            )
+            cursor.execute(
+                "INSERT INTO events (task_id, event_type, payload_json, timestamp) VALUES (?, ?, ?, ?)",
+                (task_id, event_type, json.dumps(event_payload, ensure_ascii=False), now),
+            )
+            conn.commit()
+            return True
 
     def get_task(self, task_id: str) -> dict[str, Any] | None:
         with self._get_connection() as conn:
