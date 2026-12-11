@@ -32,7 +32,7 @@ class TaskRouter:
             "borra", "borrar", "elimina", "eliminar", "mueve", "mover",
             "renombra", "renombrar", "lee", "leer", "ejecuta", "ejecutar",
             "corre", "correr", "compila", "compilar", "build", "buildea",
-            "instala", "instalar", "actualiza", "actualizar", "fix", "arregla",
+            "instala", "instalar", "actualiza", "actualizar", "fix", "arregla", "corrige", "corregir",
             "añade", "añadir", "agrega", "agregar", "inserta", "insertar",
             "comentario", "cambia", "cambiar", "ejecutalo", "ejecutala"
         }
@@ -120,7 +120,9 @@ class TaskRouter:
             "sin unittest", "sin ruff", "sin ast", "sin tests", "sin pruebas"
         )
 
-        has_primary_negatives = any(neg in prompt_normalized for neg in primary_negative_phrases)
+        # A boundary on edits outside the workspace is not a ban on edits inside it.
+        negative_scope = prompt_normalized.replace("no modifiques archivos fuera de", "")
+        has_primary_negatives = any(neg in negative_scope for neg in primary_negative_phrases)
 
         # Buscar si el prompt solicita explícitamente acciones primarias positivas (p. ej. "crea action_final.py", "ejecuta python")
         has_positive_action_keywords = any(kw in prompt_normalized for kw in self.ACTION_KEYWORDS)

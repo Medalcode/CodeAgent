@@ -4,6 +4,11 @@ Verifica que las restricciones secundarias no cancelen las acciones primarias po
 """
 import unittest
 from sdd_contract.task_router import TaskRouter, TaskType
+
+
+def test_workspace_boundary_does_not_disable_explicit_fix():
+    prompt = "Corrige slug.py. No modifiques archivos fuera de este workspace. Ejecuta pytest."
+    assert TaskRouter().classify(prompt).task_type != TaskType.CHAT
 from mis_agentes_inteligentes.agent_pipeline import ComplexityRiskEvaluator, ExecutionLevel
 
 
