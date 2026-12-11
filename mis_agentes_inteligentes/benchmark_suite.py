@@ -125,9 +125,9 @@ class CodeAgentBenchmarkSuite:
         report_path = os.path.join(self.workspace_dir, "mis_agentes_inteligentes", "benchmark_report_v42.md")
         lines = [
             "# 🧪 Reporte Oficial de Benchmark Reales CodeAgent (v4.2 Enterprise)\n",
-            f"**Fecha de Ejecución:** `{summary['timestamp']}`  ",
-            f"**Tasa de Éxito de Tareas (Task Success Rate):** `{summary['success_rate_pct']}%` ({summary['passed_tasks']}/{summary['total_tasks']} Pasadas)  ",
-            f"**Tiempo Total de la Suite:** `{summary['total_elapsed_seconds']}s`  \n",
+            f"**Fecha de Ejecución:** `{summary['timestamp']}`",
+            f"**Tasa de Éxito de Tareas (Task Success Rate):** `{summary['success_rate_pct']}%` ({summary['passed_tasks']}/{summary['total_tasks']} Pasadas)",
+            f"**Tiempo Total de la Suite:** `{summary['total_elapsed_seconds']}s`\n",
             "## 📊 Resultados por Tarea de Ingeniería\n",
             "| ID | Nombre de Tarea | Categoría | Estado | Tiempo | Re-plans | Autoreparado |",
             "| :--- | :--- | :--- | :---: | :---: | :---: | :---: |"

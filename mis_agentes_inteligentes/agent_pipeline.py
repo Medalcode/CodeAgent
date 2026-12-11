@@ -1,15 +1,15 @@
 """
 CodeAgent v4.0 Deterministic State Machine Controller & Adaptive Pipeline
-Provee control determinista del ciclo de vida agÃ©ntico mediante una mÃ¡quina de estados finitos:
-  [PLAN] â”€â”€â–º [EXPLORE] â”€â”€â–º [EXECUTE] â”€â”€â–º [VERIFY] â”€â”€â–º [CRITIC] â”€â”€â–º [DONE]
-                               â–²            â”‚ (Error / Fallo)
-                               â””â”€ [REPLAN] â—„â”˜ (Bucle de recuperaciÃ³n autÃ³noma)
+Provee control determinista del ciclo de vida agéntico mediante una máquina de estados finitos:
+  [PLAN] ──➡ [EXPLORE] ──➡ [EXECUTE] ──➡ [VERIFY] ──➡ [CRITIC] ──➡ [DONE]
+                               â–²            │ (Error / Fallo)
+                               └─ [REPLAN] ➤â”˜ (Bucle de recuperación autónoma)
 
-Soporta 4 Niveles de EjecuciÃ³n Adaptativos (Execution Levels):
-- Level 1 (Chat Directo): Consultas de informaciÃ³n sin anÃ¡lisis AST pesado ni verificaciones.
-- Level 2 (AcciÃ³n RÃ¡pida): Executor âž” Verifier (Parches rÃ¡pidos y directos).
-- Level 3 (Feature Standard): Planner âž” Explorer âž” Executor âž” Verifier (Desarrollo estructurado).
-- Level 4 (Ciclo AutÃ³nomo Completo): Planner âž” Explorer âž” Executor âž” Verifier âž” Critic âž” Replan Loop.
+Soporta 4 Niveles de Ejecución Adaptativos (Execution Levels):
+- Level 1 (Chat Directo): Consultas de información sin análisis AST pesado ni verificaciones.
+- Level 2 (Acción Rápida): Executor ➡ Verifier (Parches rápidos y directos).
+- Level 3 (Feature Standard): Planner ➡ Explorer ➡ Executor ➡ Verifier (Desarrollo estructurado).
+- Level 4 (Ciclo Autónomo Completo): Planner ➡ Explorer ➡ Executor ➡ Verifier ➡ Critic ➡ Replan Loop.
 """
 import ast
 import logging
@@ -53,6 +53,17 @@ except ImportError:
 sys.modules["agent_pipeline"] = sys.modules[__name__]
 
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0
+
+
+def _read_python_source(path: str) -> str:
+    """Read a Python source file, tolerating an optional UTF-8 BOM.
+
+    CPython accepts a UTF-8 BOM in source files, but ``ast.parse`` on a string
+    that still contains U+FEFF raises ``SyntaxError``. Verification must not
+    reject valid sources, so the BOM is stripped while reading.
+    """
+    with open(path, encoding="utf-8-sig") as handle:
+        return handle.read()
 CODEAGENT_VERSION = "v4.4 Enterprise"
 
 
@@ -97,9 +108,9 @@ class _ContractWrapper:
 
 class ExecutionLevel(Enum):
     LEVEL_1_CHAT = "Nivel 1 (Chat Directo)"
-    LEVEL_2_ACTION = "Nivel 2 (AcciÃ³n RÃ¡pida)"
+    LEVEL_2_ACTION = "Nivel 2 (Acción Rápida)"
     LEVEL_3_FEATURE = "Nivel 3 (Feature Standard)"
-    LEVEL_4_FULL = "Nivel 4 (Ciclo AutÃ³nomo Completo)"
+    LEVEL_4_FULL = "Nivel 4 (Ciclo Autónomo Completo)"
 
 
 class State(Enum):
@@ -154,15 +165,15 @@ class ComplexityRiskEvaluator:
             high_risk = any(c in goal_lower for c in ("refactoriza", "resuelve los linter warnings", "haz que los tests pasen", "arquitectura", "migra"))
             return ExecutionLevel.LEVEL_4_FULL if high_risk else ExecutionLevel.LEVEL_2_ACTION
 
-        # 1. Indicadores explÃ­citos de ConversaciÃ³n / Zero-Tool (Level 1 CHAT)
+        # 1. Indicadores explícitos de Conversación / Zero-Tool (Level 1 CHAT)
         chat_keywords = (
-            "responde Ãºnicamente", "responde ok", "responde con", "hola", "saluda",
-            "dime", "explÃ­came", "explica", "gracias", "quiÃ©n eres", "quÃ© puedes hacer",
+            "responde únicamente", "responde ok", "responde con", "hola", "saluda",
+            "dime", "explícame", "explica", "gracias", "quién eres", "qué puedes hacer",
             "sin herramientas", "sin modificar", "sin tocar", "no ejecutes nada",
-            "no crees nada", "no abras", "Ãºnicamente con", "Ãºnicamente ok", "Ãºnicamente el texto"
+            "no crees nada", "no abras", "únicamente con", "únicamente ok", "únicamente el texto"
         )
-        has_mutation = any(v in goal_lower for v in ("crea", "escribe", "modifica", "ejecuta", "elimina", "construye", "refactoriza", "arregla", "implementa", "aÃ±ade", "agrega"))
-        is_query = any(p in goal_lower for p in ("quÃ© hace", "explicar", "cÃ³mo funciona", "dÃ³nde estÃ¡", "resumen", "revisa")) and not has_mutation
+        has_mutation = any(v in goal_lower for v in ("crea", "escribe", "modifica", "ejecuta", "elimina", "construye", "refactoriza", "arregla", "implementa", "añade", "agrega"))
+        is_query = any(p in goal_lower for p in ("qué hace", "explicar", "cómo funciona", "dónde está", "resumen", "revisa")) and not has_mutation
 
         if any(k in goal_lower for k in chat_keywords) or is_query or (not has_mutation and len(goal_lower.split()) <= 12):
             return ExecutionLevel.LEVEL_1_CHAT
@@ -173,7 +184,7 @@ class ComplexityRiskEvaluator:
             return ExecutionLevel.LEVEL_4_FULL
 
         # 3. Acciones directas de alcance limitado (Level 2 ACTION) vs Features (Level 3 FEATURE)
-        single_file_action = any(a in goal_lower for a in ("crea Ãºnicamente", "crea un archivo", "escribe en", "formatea", "aÃ±ade un comentario", "cambia el nombre", "elimina la lÃ­nea"))
+        single_file_action = any(a in goal_lower for a in ("crea únicamente", "crea un archivo", "escribe en", "formatea", "añade un comentario", "cambia el nombre", "elimina la línea"))
         if single_file_action:
             return ExecutionLevel.LEVEL_2_ACTION
 
@@ -222,7 +233,7 @@ class AgentStateMachineController:
         return self._event_bus
 
     def infer_execution_level(self, user_goal: str) -> ExecutionLevel:
-        """Determina el Nivel de EjecuciÃ³n Ã³ptimo usando la evaluaciÃ³n de complejidad y riesgo."""
+        """Determina el Nivel de Ejecución óptimo usando la evaluación de complejidad y riesgo."""
         return ComplexityRiskEvaluator.evaluate(user_goal)
 
     def _save_checkpoint(
@@ -236,16 +247,16 @@ class AgentStateMachineController:
         diagnostic_report: dict[str, Any] | None = None,
         plan_data: dict[str, Any] | None = None
     ):
-        """Persiste el estado activo de la MÃ¡quina de Estados.
+        """Persiste el estado activo de la Máquina de Estados.
 
-        Orden de autoridad canÃ³nica (C3.1):
-        1. DatabaseManager / SQLite = SOURCE OF TRUTH (primario, confirmar Ã©xito)
+        Orden de autoridad canónica (C3.1):
+        1. DatabaseManager / SQLite = SOURCE OF TRUTH (primario, confirmar éxito)
         2. session_manager / JSON = LEGACY EXPORT / COMPATIBILITY (secundario, no bloqueante)
         """
         if not session_id:
             return
 
-        # â”€â”€â”€ PRIMARIO: SQLite / DatabaseManager (Source of Truth) â”€â”€â”€
+        # ─── PRIMARIO: SQLite / DatabaseManager (Source of Truth) ───
         sqlite_success = False
         try:
             try:
@@ -278,14 +289,14 @@ class AgentStateMachineController:
                 "diagnostic_report": diagnostic_report
             })
             sqlite_success = True
-            logging.debug(f"âœ… [StateMachine] Checkpoint guardado en SQLite (Source of Truth): {session_id[:8]} state={current_state.value}")
+            logging.debug(f"✅ [StateMachine] Checkpoint guardado en SQLite (Source of Truth): {session_id[:8]} state={current_state.value}")
         except Exception as ex:
             logging.error(f"?? [StateMachine] FALLO CR?TICO guardando checkpoint en SQLite: {ex}")
             # SQLite es Source of Truth - propagar error para que el caller decida
             raise
 
-        # â”€â”€â”€ SECUNDARIO: JSON Legacy Export (Compatibility) â”€â”€â”€
-        # Solo se ejecuta si SQLite tuvo Ã©xito. Clasificado explÃ­citamente como LEGACY EXPORT.
+        # ─── SECUNDARIO: JSON Legacy Export (Compatibility) ───
+        # Solo se ejecuta si SQLite tuvo éxito. Clasificado explícitamente como LEGACY EXPORT.
         if sqlite_success:
             try:
                 try:
@@ -308,13 +319,13 @@ class AgentStateMachineController:
                         "diagnostic_report": diagnostic_report or {},
                         "plan_data": plan_data or {},
                         "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
-                        "_legacy_export": True,  # Marca explÃ­cita: esto es LEGACY EXPORT, no Source of Truth
-                        "_source_of_truth": "sqlite"  # DocumentaciÃ³n de la autoridad canÃ³nica
+                        "_legacy_export": True,  # Marca explícita: esto es LEGACY EXPORT, no Source of Truth
+                        "_source_of_truth": "sqlite"  # Documentación de la autoridad canónica
                     }
                     save_session(session_id, data)
                     logging.debug(f"ðŸ“ [StateMachine] LEGACY EXPORT JSON escrito (compatibilidad): {session_id[:8]}")
             except Exception as e:
-                logging.warning(f"âš ï¸ [StateMachine] No se pudo escribir LEGACY EXPORT JSON (no bloqueante): {e}")
+                logging.warning(f"⚠️ [StateMachine] No se pudo escribir LEGACY EXPORT JSON (no bloqueante): {e}")
 
     def run(
         self,
@@ -329,11 +340,11 @@ class AgentStateMachineController:
         pause_event: threading.Event | None = None,
         attempt_id: str | None = None,
     ) -> tuple[str, dict[str, Any]]:
-        """Ejecuta el ciclo agÃ©ntico mediante la MÃ¡quina de Estados Determinista."""
+        """Ejecuta el ciclo agéntico mediante la Máquina de Estados Determinista."""
         start_time = time.time()
         session_id = session_id or f"task-{int(start_time*1000)}"
 
-        # Aislar telemetrÃ­a de ejecuciÃ³n por peticiÃ³n (limpiar buffer global en nueva ejecuciÃ³n)
+        # Aislar telemetría de ejecución por petición (limpiar buffer global en nueva ejecución)
         if initial_replans == 0:
             from mis_agentes_inteligentes.tools import clear_terminal_tasks_buffer
             clear_terminal_tasks_buffer()
@@ -351,18 +362,15 @@ class AgentStateMachineController:
         critic_summary = "N/A"
         execution_result = ""
 
-        # Nivel 1: Atajo ultra-rÃ¡pido para consultas puras de chat
+        # Nivel 1: Atajo ultra-rápido para consultas puras de chat
         if active_level == ExecutionLevel.LEVEL_1_CHAT:
             if cancel_event and cancel_event.is_set():
                 raise InterruptedError("CANCELLED")
             verification_res = self._stage_verifier(user_goal, task_id=session_id, attempt_id=attempt_id)
-            directive = get_phase_cognitive_directive("EXECUTE")
-            full_prompt = f"{directive}\n\n{user_goal}"
+            # CHAT tasks should NOT use EXECUTE directive (no file modifications)
+            full_prompt = user_goal
             if agent_runner:
-                try:
-                    execution_result = agent_runner(full_prompt)
-                except Exception:
-                    execution_result = "OK\n\n*(Procesado mediante Nivel 1 Fast-Path)*"
+                execution_result = agent_runner(full_prompt)
             else:
                 execution_result = f"Respuesta directa para consulta: {user_goal}"
             elapsed = round(time.time() - start_time, 2)
@@ -377,7 +385,7 @@ class AgentStateMachineController:
             )
             from mis_agentes_inteligentes.tools import get_terminal_tasks_buffer
             term_tasks = get_terminal_tasks_buffer()
-            exec_count = len(term_tasks)
+            # A chat request has execution evidence when its runner was invoked.  Terminal            # commands are optional for this level, so counting only the terminal buffer            # incorrectly turns a successful chat response into a failed terminal task.            exec_count = len(term_tasks) + (1 if agent_runner else 0)
             contract = ComplexityRiskEvaluator.build_contract(user_goal)
             return (
                 f"### ðŸ’¬ Respuesta Directa ({active_level.value})\n\n{execution_result}",
@@ -432,7 +440,7 @@ class AgentStateMachineController:
                 if agent_runner:
                     execution_result = agent_runner(full_prompt)
                 else:
-                    execution_result = f"EjecuciÃ³n simulada para: {user_goal}"
+                    execution_result = f"Ejecución simulada para: {user_goal}"
                 current_state = State.VERIFY
 
             elif current_state == State.VERIFY:
@@ -454,7 +462,7 @@ class AgentStateMachineController:
                 replans_count += 1
                 recovered_autonomously = True
                 plan_data = self._stage_replan(plan_data, diagnostic_report)
-                logging.info(f"ðŸ”„ [StateMachine] UpdatedPlan generado (Re-planificaciÃ³n {replans_count}/{self.max_replans}).")
+                logging.info(f"ðŸ”„ [StateMachine] UpdatedPlan generado (Re-planificación {replans_count}/{self.max_replans}).")
                 current_state = State.EXPLORE if diagnostic_report.get("requires_reexploration") else State.EXECUTE
 
             elif current_state == State.CRITIC:
@@ -482,33 +490,33 @@ class AgentStateMachineController:
             verification_results=verification_res
         )
 
-        transitions_str = " âž” ".join(s.value if isinstance(s, State) else str(s) for s in state_history)
+        transitions_str = " ➡ ".join(s.value if isinstance(s, State) else str(s) for s in state_history)
         if success:
-            status_label = "âš ï¸ NO_CODE_FOUND" if py_count == 0 else "âœ… VERIFIED"
+            status_label = "⚠️ NO_CODE_FOUND" if py_count == 0 else "✅ VERIFIED"
         else:
-            status_label = "âŒ VERIFICATION_FAILED"
+            status_label = "🔄 VERIFICATION_FAILED"
 
         tests_st = verification_res.get("tests_status", "NOT_REQUIRED")
         if tests_st == "PASS":
-            tests_fmt = "âœ… PASS (Pruebas unitarias pasadas al 100%)"
+            tests_fmt = "✅ PASS (Pruebas unitarias pasadas al 100%)"
         elif tests_st == "FAIL":
-            tests_fmt = "âŒ FAIL (Fallo en suite de pruebas)"
+            tests_fmt = "🔄 FAIL (Fallo en suite de pruebas)"
         elif tests_st == "NOT_RUN":
-            tests_fmt = "âšª NOT_RUN (Sin suite de pruebas)"
+            tests_fmt = "🔇 NOT_RUN (Sin suite de pruebas)"
         else:
-            tests_fmt = "âšª NOT_REQUIRED (Sin directiva de pruebas requerida)"
+            tests_fmt = "🔇 NOT_REQUIRED (Sin directiva de pruebas requerida)"
 
         final_response = (
             f"### ðŸ“‹ CodeAgent â€” Task Result: {status_label}\n\n"
             f"{execution_result}\n\n"
             f"---\n"
-            f"#### ðŸ§ª Evidencia de VerificaciÃ³n Tri-Estado:\n"
-            f"- **Flujo de TransiciÃ³n:** `{transitions_str}`\n"
+            f"#### ðŸ§ª Evidencia de Verificación Tri-Estado:\n"
+            f"- **Flujo de Transición:** `{transitions_str}`\n"
             f"- **Re-planificaciones:** {replans_count} / {self.max_replans}\n"
             f"- **Sintaxis AST:** `{verification_res.get('ast_status', 'PASS')}` ({py_count} archivos .py)\n"
             f"- **Suite de Pruebas:** {tests_fmt} ({verification_res.get('test_files_count', 0)} archivos de test)\n"
             f"- **Linter (Ruff):** `{verification_res.get('ruff_status', 'PASS')}`\n"
-            f"- **EvaluaciÃ³n Critic:** {critic_summary}\n"
+            f"- **Evaluación Critic:** {critic_summary}\n"
         )
 
         from mis_agentes_inteligentes.tools import get_terminal_tasks_buffer
@@ -532,7 +540,7 @@ class AgentStateMachineController:
         return final_response, metrics
 
     def run_pipeline(self, user_goal: str, agent_runner: Callable[[str], str] | None = None, session_id: str | None = None) -> tuple[str, dict[str, Any]]:
-        """Alias de compatibilidad hacia atrÃ¡s para la versiÃ³n v3.0."""
+        """Alias de compatibilidad hacia atrás para la versión v3.0."""
         return self.run(user_goal=user_goal, agent_runner=agent_runner, session_id=session_id)
 
     def resume_session(
@@ -543,13 +551,13 @@ class AgentStateMachineController:
         pause_event: threading.Event | None = None,
         attempt_id: str | None = None,
     ) -> tuple[str, dict[str, Any]]:
-        """Reanuda la ejecuciÃ³n priorizando DatabaseManager/SQLite como Source of Truth.
+        """Reanuda la ejecución priorizando DatabaseManager/SQLite como Source of Truth.
 
-        Orden de autoridad canÃ³nica (C3.1):
+        Orden de autoridad canónica (C3.1):
         1. DatabaseManager / SQLite (Source of Truth primario)
-        2. session_manager / JSON (Legacy fallback + migraciÃ³n explÃ­cita)
+        2. session_manager / JSON (Legacy fallback + migración explícita)
         """
-# â”€â”€â”€ CASO A: SQLite disponible + sesiÃ³n existe â”€â”€â”€
+# ─── CASO A: SQLite disponible + sesión existe ───
         db = self._db_manager
         if db is None:
             try:
@@ -572,9 +580,9 @@ class AgentStateMachineController:
                     "failed_verification": chk_db.get("failed_verification"),
                     "execution_level": task_db.get("execution_level", "LEVEL_4_FULL")
                 }
-                logging.info(f"âœ… [StateMachine] Resume: checkpoint cargado desde SQLite (Source of Truth) para {session_id[:8]}")
+                logging.info(f"✅ [StateMachine] Resume: checkpoint cargado desde SQLite (Source of Truth) para {session_id[:8]}")
 
-# â”€â”€â”€ CASO B: SQLite no tiene la sesiÃ³n + JSON legacy existe â”€â”€â”€
+# ─── CASO B: SQLite no tiene la sesión + JSON legacy existe ───
         if not checkpoint:
             try:
                 try:
@@ -585,18 +593,18 @@ class AgentStateMachineController:
                 if data and "memory" in data and isinstance(data["memory"], dict):
                     legacy_checkpoint = data.get("memory", {}).get("working", {}).get("state_checkpoint")
                     if legacy_checkpoint:
-                        # Validar estructura mÃ­nima del checkpoint legacy
+                        # Validar estructura mínima del checkpoint legacy
                         required_keys = {"user_goal", "current_state", "replans_count"}
                         if all(k in legacy_checkpoint for k in required_keys):
                             checkpoint = legacy_checkpoint
                             migration_occurred = True
-                            logging.warning(f"âš ï¸ [StateMachine] Resume: MIGRACIÃ“N LEGACY JSONâ†’SQLite para sesiÃ³n {session_id[:8]}")
+                            logging.warning(f"⚠️ [StateMachine] Resume: MIGRACIÓN LEGACY JSONâ†’SQLite para sesión {session_id[:8]}")
                         else:
-                            logging.warning(f"âš ï¸ [StateMachine] Checkpoint JSON legacy invÃ¡lido (faltan claves) para {session_id[:8]}")
+                            logging.warning(f"⚠️ [StateMachine] Checkpoint JSON legacy inválido (faltan claves) para {session_id[:8]}")
             except Exception as e:
                 logging.debug(f"[StateMachine] No se pudo leer JSON legacy: {e}")
 
-        # â”€â”€â”€ MIGRAR JSON LEGACY A SQLITE SI OCURRIÃ“ â”€â”€â”€
+        # ─── MIGRAR JSON LEGACY A SQLITE SI OCURRIÓ ───
         if migration_occurred and db and checkpoint:
             try:
                 # Crear task en SQLite si no existe
@@ -617,14 +625,14 @@ class AgentStateMachineController:
                     replans_count=checkpoint.get("replans_count", 0)
                 )
                 db.update_task_status(session_id, "RUNNING", current_state=checkpoint.get("current_state", "EXECUTE"))
-                logging.info(f"âœ… [StateMachine] MigraciÃ³n completada: sesiÃ³n {session_id[:8]} ahora en SQLite")
+                logging.info(f"✅ [StateMachine] Migración completada: sesión {session_id[:8]} ahora en SQLite")
             except Exception as e:
-                logging.error(f"âŒ [StateMachine] Error migrando legacy JSON a SQLite: {e}")
+                logging.error(f"🔄 [StateMachine] Error migrando legacy JSON a SQLite: {e}")
                 # No fallar - continuar con checkpoint en memoria
 
-        # â”€â”€â”€ CASO C/D/E: No hay checkpoint vÃ¡lido â”€â”€â”€
+        # ─── CASO C/D/E: No hay checkpoint válido ───
         if not checkpoint:
-            return "Error: No se encontrÃ³ checkpoint vÃ¡lido ni en SQLite (Source of Truth) ni en JSON legacy para esta sesiÃ³n.", {}
+            return "Error: No se encontró checkpoint válido ni en SQLite (Source of Truth) ni en JSON legacy para esta sesión.", {}
 
         user_goal = checkpoint.get("user_goal", "")
         state_str = checkpoint.get("current_state")
@@ -644,7 +652,7 @@ class AgentStateMachineController:
                 resumed_level = lvl
                 break
 
-        logging.info(f"â¯ï¸ [StateMachine] Reanudando sesiÃ³n {session_id[:8]} desde estado {resumed_state.value} (migrated={migration_occurred})")
+        logging.info(f"â¯ï¸ [StateMachine] Reanudando sesión {session_id[:8]} desde estado {resumed_state.value} (migrated={migration_occurred})")
         return self.run(
             user_goal=user_goal,
             agent_runner=agent_runner,
@@ -659,7 +667,7 @@ class AgentStateMachineController:
         )
 
     def _stage_planner(self, user_goal: str) -> dict[str, Any]:
-        """Genera un plan de acciÃ³n estructurado."""
+        """Genera un plan de acción estructurado."""
         return {
             "objetivo": user_goal,
             "pasos": [
@@ -670,24 +678,24 @@ class AgentStateMachineController:
         }
 
     def _stage_diagnose(self, verification_res: dict[str, Any], _user_goal: str) -> dict[str, Any]:
-        """Genera un RootCauseReport estructurado aislando la causa raÃ­z del fallo."""
+        """Genera un RootCauseReport estructurado aislando la causa raíz del fallo."""
         ast_errors = verification_res.get("ast_errors", [])
         err_str = ", ".join(str(e) for e in ast_errors) if ast_errors else "Fallo en suite de pruebas o linter"
 
         requires_reexploration = any(k in err_str.lower() for k in ("import", "module", "not found", "nameerror", "attributeerror"))
         return {
             "root_cause": err_str,
-            "failed_assumption": "El cÃ³digo reciÃ©n modificado cumplÃ­a la sintaxis y los contratos de los mÃ³dulos.",
-            "strategy_change": "Re-explorar el Grafo AST con Graphify para identificar sÃ­mbolos o importaciones faltantes." if requires_reexploration else "Corregir aserciones y adaptar la lÃ³gica interna del parche.",
+            "failed_assumption": "El código recién modificado cumplía la sintaxis y los contratos de los módulos.",
+            "strategy_change": "Re-explorar el Grafo AST con Graphify para identificar símbolos o importaciones faltantes." if requires_reexploration else "Corregir aserciones y adaptar la lógica interna del parche.",
             "requires_reexploration": requires_reexploration,
             "timestamp": time.strftime("%Y-%m-%d %H:%M:%S")
         }
 
     def _stage_replan(self, plan_data: dict[str, Any], diagnostic_report: dict[str, Any]) -> dict[str, Any]:
-        """Genera un UpdatedPlan estructurado incorporando el ajuste estratÃ©gico del diagnÃ³stico."""
+        """Genera un UpdatedPlan estructurado incorporando el ajuste estratégico del diagnóstico."""
         pasos_previos = list(plan_data.get("pasos", [])) if plan_data else []
-        strategy = diagnostic_report.get("strategy_change", "Re-evaluar la implementaciÃ³n del parche.")
-        pasos_previos.append(f"AJUSTE ESTRATÃ‰GICO POR DIAGNÃ“STICO: {strategy}")
+        strategy = diagnostic_report.get("strategy_change", "Re-evaluar la implementación del parche.")
+        pasos_previos.append(f"AJUSTE ESTRATÃ‰GICO POR DIAGNÓSTICO: {strategy}")
 
         return {
             "objetivo": plan_data.get("objetivo", ""),
@@ -717,19 +725,19 @@ class AgentStateMachineController:
         """Construye el prompt contextual para la fase EXECUTE."""
         prompt_parts = [
             f"OBJETIVO DEL USUARIO: {user_goal}",
-            f"CONTEXTO ARQUITECTÃ“NICO: {graph_context}"
+            f"CONTEXTO ARQUITECTÓNICO: {graph_context}"
         ]
         if plan_data and "pasos" in plan_data:
             steps_str = "\n".join(plan_data["pasos"])
-            prompt_parts.append(f"PLAN DE ACCIÃ“N:\n{steps_str}")
+            prompt_parts.append(f"PLAN DE ACCIÓN:\n{steps_str}")
 
         if failed_verification:
             err_msg = ", ".join(failed_verification.get("ast_errors", ["Fallo en pruebas unitarias o linter ruff"]))
             prompt_parts.append(
-                f"\nâš ï¸ BUCLE DE RE-PLANIFICACIÃ“N AUTÃ“NOMA ACTIVO:\n"
-                f"La verificaciÃ³n anterior arrojÃ³ errores que debes corregir inmediatamente:\n"
+                f"\n⚠️ BUCLE DE RE-PLANIFICACIÓN AUTÓNOMA ACTIVO:\n"
+                f"La verificación anterior arrojó errores que debes corregir inmediatamente:\n"
                 f"ERRORES DETECTADOS: {err_msg}\n"
-                f"Por favor aplica las correcciones necesarias para reparar el cÃ³digo."
+                f"Por favor aplica las correcciones necesarias para reparar el código."
             )
 
         prompt_parts.append("\nModifica los archivos necesarios usando las herramientas del sistema de archivos.")
@@ -813,12 +821,12 @@ class AgentStateMachineController:
 
         active_py_files = task_py_files if task_py_files else [os.path.relpath(p, self.workspace_dir) for p in all_py_files]
 
-        # Directivas de ejecuciÃ³n negativas
+        # Directivas de ejecución negativas
         has_exec_neg = any(neg in user_goal_lower for neg in (
             "no ejecutes", "no correr", "sin ejecutar", "sin corre", "no run", "don't run"
         ))
 
-        # 2. VerificaciÃ³n de sintaxis AST (Task-Scoped con fallback a workspace)
+        # 2. Verificación de sintaxis AST (Task-Scoped con fallback a workspace)
         if not all_py_files:
             ast_status = "NOT_RUN"
             ruff_status = "NOT_RUN"
@@ -827,11 +835,10 @@ class AgentStateMachineController:
                 full_p = os.path.join(self.workspace_dir, rel_path)
                 if os.path.exists(full_p):
                     try:
-                        with open(full_p, encoding="utf-8") as f:
-                            ast.parse(f.read(), filename=rel_path)
+                        ast.parse(_read_python_source(full_p), filename=rel_path)
                     except SyntaxError as se:
                         ast_valid = False
-                        ast_errors.append(f"{rel_path}: lÃ­nea {se.lineno} - {se.msg}")
+                        ast_errors.append(f"{rel_path}: línea {se.lineno} - {se.msg}")
                     except Exception:
                         pass
             ast_status = "PASS" if ast_valid else "FAIL"
@@ -879,9 +886,9 @@ class AgentStateMachineController:
             ast_status = "NOT_REQUIRED"
             ruff_status = "NOT_REQUIRED"
 
-        # Directiva de pruebas negativas con lÃ­mites de palabra para evitar falsos positivos
+        # Directiva de pruebas negativas con límites de palabra para evitar falsos positivos
         has_neg = bool(re.search(
-            r"\b(no\s+(aÃ±adas|crees|crear|ejecutes|corras)|sin)\s+(tests?|pruebas?|unittest|pytest)\b",
+            r"\b(no\s+(añadas|crees|crear|ejecutes|corras)|sin)\s+(tests?|pruebas?|unittest|pytest)\b",
             user_goal_lower
         ))
         user_requested_tests = not has_neg and any(k in user_goal_lower for k in ("test", "pruebas", "unittest", "pytest", "cobertura", "assert"))
@@ -977,7 +984,7 @@ class AgentStateMachineController:
                         if res_ut.returncode == 0 and "Ran 0 tests" not in (res_ut.stderr or ""):
                             tests_passed = True
                         else:
-                            # Fallback 2: EjecuciÃ³n directa del script de test via sys.executable
+                            # Fallback 2: Ejecución directa del script de test via sys.executable
                             direct_passed = True
                             target_runs = test_targets if test_targets else [f for f in task_test_files if f.endswith(".py")]
                             if target_runs:
@@ -995,7 +1002,7 @@ class AgentStateMachineController:
                                         )
                                         if res_dir.returncode != 0:
                                             direct_passed = False
-                                            ast_errors.append(f"Fallo en ejecuciÃ³n directa de {t_file}: {res_dir.stderr}")
+                                            ast_errors.append(f"Fallo en ejecución directa de {t_file}: {res_dir.stderr}")
                                 tests_passed = direct_passed
                             else:
                                 tests_passed = (
@@ -1023,7 +1030,7 @@ class AgentStateMachineController:
             tests_passed = True
             tests_status = "NOT_REQUIRED"
 
-        # 4. EjecuciÃ³n del programa principal (Task-Scoped)
+        # 4. Ejecución del programa principal (Task-Scoped)
         program_passed = True
         program_output = ""
         target_script = None
@@ -1054,12 +1061,12 @@ class AgentStateMachineController:
                     program_passed = (res_prog.returncode == 0)
                     program_output = res_prog.stdout.strip()
                     if not program_passed:
-                        ast_errors.append(f"Fallo en ejecuciÃ³n de {target_script}: {res_prog.stderr}")
+                        ast_errors.append(f"Fallo en ejecución de {target_script}: {res_prog.stderr}")
                 except Exception as ex:
                     program_passed = False
                     program_output = f"Error: {ex}"
 
-        # Ã‰xito de verificaciÃ³n matemÃ¡tico: sin bloqueos de sintaxis, linter, pruebas ni ejecuciÃ³n
+        # Ã‰xito de verificación matemático: sin bloqueos de sintaxis, linter, pruebas ni ejecución
         blocking_checks = []
         if not ast_valid:
             blocking_checks.append(f"ast_errors: {ast_errors}")
@@ -1158,7 +1165,7 @@ class AgentStateMachineController:
         return result
 
     def _stage_critic(self, _user_goal: str, verification: dict[str, Any]) -> str:
-        """EvaluaciÃ³n crÃ­tica objetiva del diff, requisitos e integridad del workspace."""
+        """Evaluación crítica objetiva del diff, requisitos e integridad del workspace."""
         diff_files = []
         try:
             res_diff = subprocess.run(["git", "status", "--porcelain"], cwd=self.workspace_dir, capture_output=True, text=True, timeout=5, creationflags=CREATE_NO_WINDOW)
@@ -1171,18 +1178,18 @@ class AgentStateMachineController:
         critic_notes = []
 
         if verification.get("tests_status") == "NOT_REQUIRED":
-            critic_notes.append("Pruebas unitarias omitidas correctamente por directiva explÃ­cita del usuario.")
+            critic_notes.append("Pruebas unitarias omitidas correctamente por directiva explícita del usuario.")
         elif verification.get("tests_status") == "PASS":
-            critic_notes.append("Suite de pruebas ejecutada y validada con Ã©xito.")
+            critic_notes.append("Suite de pruebas ejecutada y validada con éxito.")
 
         if verification.get("program_passed"):
-            critic_notes.append(f"Programa ejecutable validado con Ã©xito ({verification.get('program_output', '')[:60]}).")
+            critic_notes.append(f"Programa ejecutable validado con éxito ({verification.get('program_output', '')[:60]}).")
 
         if requirements_met:
             notes_str = " ".join(critic_notes)
             return f"Cumplimiento 100%: Requisitos validados en workspace ({len(diff_files)} archivos modificados). {notes_str}"
         else:
-            errs = ", ".join(verification.get("ast_errors", ["Advertencia en verificaciÃ³n"]))
+            errs = ", ".join(verification.get("ast_errors", ["Advertencia en verificación"]))
             return f"Finalizado con advertencias de criticismo: {errs}"
 
 

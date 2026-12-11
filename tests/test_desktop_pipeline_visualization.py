@@ -7,6 +7,7 @@ import re
 import unittest
 from unittest.mock import MagicMock, patch
 
+from tests_support.db_isolation import isolate_test_database
 from mis_agentes_inteligentes.agent_pipeline import AgentPipeline, State
 from mis_agentes_inteligentes.localcode_server import LocalCodeProxyHandler, handle_sse_events_dict
 from mis_agentes_inteligentes.runtime.event_bus import Event, EventBus
@@ -14,6 +15,7 @@ from mis_agentes_inteligentes.runtime.event_bus import Event, EventBus
 
 class TestDesktopPipelineVisualization(unittest.TestCase):
     def setUp(self):
+        isolate_test_database(self)
         import glob
         assets_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend", "dist", "assets")
         js_files = glob.glob(os.path.join(assets_dir, "*.js"))

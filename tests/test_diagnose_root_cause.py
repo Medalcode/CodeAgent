@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../mis_agentes_inteligentes')))
 
 from agent_pipeline import CODEAGENT_VERSION, AgentStateMachineController, ExecutionLevel
+from tests_support.db_isolation import isolate_test_database
 from session_manager import JSONSessionRepository
 
 
@@ -12,6 +13,7 @@ class TestDiagnoseRootCauseAndVersion(unittest.TestCase):
 
     def setUp(self):
         os.environ["SKIP_SUBPROCESS_TESTS"] = "1"
+        isolate_test_database(self)
         self.controller = AgentStateMachineController()
         self.repo = JSONSessionRepository()
         self.session_id = self.repo.create_session("Sesión RootCause & Replan")

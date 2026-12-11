@@ -6,6 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from tests_support.db_isolation import isolate_test_database
 from mis_agentes_inteligentes.agent_pipeline import AgentStateMachineController
 from sdd_contract.evidence_logger import EvidenceLogger
 from sdd_contract.task_contract import ActionTaskContract, ChatTaskContract
@@ -17,6 +18,7 @@ from sdd_contract.verification_engine import VerificationCriterion, Verification
 class TestSDDConformance(unittest.TestCase):
     def setUp(self):
         os.environ["SKIP_SUBPROCESS_TESTS"] = "1"
+        isolate_test_database(self)
         self.temp_dir = tempfile.TemporaryDirectory()
         self.controller = AgentStateMachineController(workspace_dir=self.temp_dir.name)
         self.task_router = TaskRouter()

@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../mis_agentes_inteligentes')))
 
 from agent_pipeline import AgentStateMachineController, ExecutionLevel, State
+from tests_support.db_isolation import isolate_test_database
 from session_manager import JSONSessionRepository
 
 
@@ -13,6 +14,7 @@ class TestStateCheckpointing(unittest.TestCase):
     def setUp(self):
         import tempfile
         os.environ["SKIP_SUBPROCESS_TESTS"] = "1"
+        isolate_test_database(self)
         self.temp_dir = tempfile.TemporaryDirectory()
         self.controller = AgentStateMachineController(workspace_dir=self.temp_dir.name)
         self.repo = JSONSessionRepository()

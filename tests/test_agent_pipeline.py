@@ -1,10 +1,14 @@
 import unittest
 from unittest.mock import MagicMock
 
+from tests_support.db_isolation import isolate_test_database
 from mis_agentes_inteligentes.agent_pipeline import AgentPipeline
 
 
 class TestAgentPipeline(unittest.TestCase):
+
+    def setUp(self):
+        isolate_test_database(self)
 
     def test_pipeline_execution(self):
         pipeline = AgentPipeline()

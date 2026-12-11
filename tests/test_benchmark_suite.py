@@ -2,6 +2,8 @@ import os
 import unittest
 from unittest.mock import MagicMock
 
+from tests_support.db_isolation import isolate_test_database
+
 try:
     from mis_agentes_inteligentes.benchmark_suite import CodeAgentBenchmarkSuite
 except ImportError:
@@ -12,6 +14,7 @@ class TestCodeAgentBenchmarkSuite(unittest.TestCase):
 
     def setUp(self):
         os.environ["SKIP_SUBPROCESS_TESTS"] = "1"
+        isolate_test_database(self)
         self.suite = CodeAgentBenchmarkSuite()
 
     def test_get_benchmark_tasks_returns_5_tasks(self):

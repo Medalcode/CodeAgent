@@ -6,9 +6,13 @@ from unittest.mock import MagicMock, patch
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../mis_agentes_inteligentes')))
 
 from main import ejecutar_agentes
+from tests_support.db_isolation import isolate_test_database
 
 
 class TestIntegrationPipeline(unittest.TestCase):
+    def setUp(self):
+        isolate_test_database(self)
+
     @patch('main.get_model')
     @patch('main.crear_agente')
     def test_ejecutar_agentes_modo_conversacion(self, mock_crear_agente, mock_get_model):

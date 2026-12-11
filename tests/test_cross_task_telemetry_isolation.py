@@ -5,6 +5,7 @@ Garantiza que la secuencia ACTION -> CHAT -> CHAT en la misma instancia del back
 import os
 import sys
 import unittest
+from tests_support.db_isolation import isolate_test_database
 from mis_agentes_inteligentes.agent_pipeline import AgentPipeline, ExecutionLevel, TaskType
 from mis_agentes_inteligentes.tools import TERMINAL_TASKS_BUFFER, get_terminal_tasks_buffer
 
@@ -12,6 +13,7 @@ from mis_agentes_inteligentes.tools import TERMINAL_TASKS_BUFFER, get_terminal_t
 class TestCrossTaskTelemetryIsolation(unittest.TestCase):
 
     def setUp(self):
+        isolate_test_database(self)
         self.workspace_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         self.pipeline = AgentPipeline(workspace_dir=self.workspace_dir)
 

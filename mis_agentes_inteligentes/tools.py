@@ -395,6 +395,17 @@ def escribir_archivo_local(ruta_archivo: str, contenido: str) -> str:
         _atomic_write_file(abs_path, contenido)
         warn = _verificar_sintaxis_post_edicion(abs_path)
         track_tool_event("escribir_archivo_local", True, time.time() - t0)
+        
+        # Registrar evidencia en TERMINAL_TASKS_BUFFER para verificación de ejecución
+        from mis_agentes_inteligentes.tools import TERMINAL_TASKS_BUFFER
+        with _WORKSPACE_LOCK:
+            TERMINAL_TASKS_BUFFER.append({
+                "comando": f"escribir_archivo_local({ruta_archivo})",
+                "cwd": os.path.dirname(abs_path),
+                "exit_code": 0,
+                "output": f"Éxito: Archivo {ruta_archivo} guardado correctamente."
+            })
+        
         return f"Éxito: Archivo {ruta_archivo} guardado correctamente.{warn}"
     except Exception as e:
         track_tool_event("escribir_archivo_local", False, time.time() - t0, str(e))
@@ -420,7 +431,15 @@ def ejecutar_comando_terminal(comando: str, directorio: str = "") -> str:
             return "Error de Seguridad: El comando contiene operaciones destructivas que están bloqueadas."
 
         raiz = _detectar_raiz_proyecto(".")
-        cwd = directorio if directorio and os.path.isdir(directorio) else raiz
+        # Workspace boundary: cwd must be the workspace directory
+        # Only allow cwd=raiz (no arbitrary directories)
+        if directorio and directorio != raiz:
+            # Verify the specified directory is inside the workspace
+            abs_dir = os.path.abspath(directorio)
+            abs_raiz = os.path.abspath(raiz)
+            if not abs_dir.startswith(abs_raiz + os.sep) and abs_dir != abs_raiz:
+                return f"Error de Seguridad (Workspace Boundary): El directorio '{directorio}' está fuera del workspace autorizado ('{raiz}')."
+        cwd = raiz
 
         # Configurar variables de entorno con PYTHONPATH enriquecido para resolución de módulos
         env = os.environ.copy()

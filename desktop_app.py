@@ -491,7 +491,6 @@ def launch_server_bg(target_port: int = 0) -> bool:
     env["CODEAGENT_PARENT_CREATION_TIME"] = str(get_process_creation_time(os.getpid()))
 
 
-
     _SERVER_PROCESS = subprocess.Popen(
 
         [python_exe, server_script, "--port", str(port)],

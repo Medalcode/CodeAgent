@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../mis_agentes_inteligentes')))
 
 import session_manager
+from tests_support.db_isolation import isolate_test_database
 from localcode_server import LocalCodeProxyHandler, ThreadedTCPServer
 
 
@@ -25,6 +26,9 @@ class TestE2ESystemSuite(unittest.TestCase):
     def tearDownClass(cls):
         cls.server.shutdown()
         cls.server.server_close()
+
+    def setUp(self):
+        isolate_test_database(self)
 
     def test_e2e_session_creation_and_chat_flow(self):
         # 1. Crear nueva sesión en el gestor

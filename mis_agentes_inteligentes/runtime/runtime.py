@@ -50,8 +50,21 @@ class CodeAgentRuntime:
                     },
                 }
                 return "BLOCKED", "TASK_BLOCKED", False, verification, block
-            if state in ("PASS", "NOT_REQUIRED") and verification.get("success") is True:
+            # Only mark COMPLETED when either:
+            # 1. Explicit PASS with success=True (verification ran and passed)
+            # 2. NOT_REQUIRED AND success=True AND there's evidence of actual execution
+            if state == "PASS" and verification.get("success") is True:
                 return "COMPLETED", "TASK_COMPLETED", True, verification, None
+            # NOT_REQUIRED state alone is NOT sufficient for COMPLETED
+            # It indicates verification was skipped, but we need execution evidence
+            if state == "NOT_REQUIRED":
+                # Check if there's evidence of actual execution (tool calls, program output, etc.)
+                exec_count = metrics.get("execution_count", 0) or 0
+                tool_calls = metrics.get("tool_calls_count", 0) or 0
+                if verification.get("success") is True and (exec_count > 0 or tool_calls > 0):
+                    return "COMPLETED", "TASK_COMPLETED", True, verification, None
+                # Without execution evidence, task is not truly completed
+                return "FAILED", "TASK_FAILED", False, {"success": False, "state": "NOT_REQUIRED", "evidence": "No execution evidence"}, None
 
         failed = dict(verification) if verification else {"success": False}
         failed.setdefault("success", False)
@@ -158,8 +171,8 @@ class CodeAgentRuntime:
                     try:
                         from tools import agente_desarrollador_codeagent
                         res = str(agente_desarrollador_codeagent.run(prompt))
-                    except Exception as ex:
-                        res = f"Respuesta de ejecución: {ex}"
+                    except Exception:
+                        raise  # Propagate exceptions to runtime for proper classification
 
                 t_end = time.time()
                 self.event_bus.publish(task_id, "LLM_CALL_COMPLETED", {

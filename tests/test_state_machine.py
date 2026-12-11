@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../m
 
 from agent_pipeline import AgentStateMachineController, ExecutionLevel
 from benchmark_metrics import BenchmarkMetricsCollector
+from tests_support.db_isolation import isolate_test_database
 
 
 class TestAgentStateMachineController(unittest.TestCase):
@@ -13,6 +14,7 @@ class TestAgentStateMachineController(unittest.TestCase):
     def setUp(self):
         import os
         os.environ["SKIP_SUBPROCESS_TESTS"] = "1"
+        isolate_test_database(self)
         self.controller = AgentStateMachineController()
 
     def test_infer_execution_level_level_1_chat(self):

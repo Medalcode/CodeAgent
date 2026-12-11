@@ -4,12 +4,14 @@ import tempfile
 import unittest
 
 from agent_pipeline import AgentStateMachineController
+from tests_support.db_isolation import isolate_test_database
 from runtime.runtime import CodeAgentRuntime
 from storage.database import DatabaseManager
 
 
 class TestVerifierEvidenceAndWorkspaceIsolation(unittest.TestCase):
     def setUp(self):
+        isolate_test_database(self)
         self.temp_dir = tempfile.TemporaryDirectory()
 
     def tearDown(self):

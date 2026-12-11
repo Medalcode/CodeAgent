@@ -8,12 +8,14 @@ from agent_pipeline import (
     ExecutionLevel,
 )
 from benchmark_metrics import metrics_collector
+from tests_support.db_isolation import isolate_test_database
 
 
 class TestFeedbackLoopAndToolEvents(unittest.TestCase):
 
     def setUp(self):
         os.environ["SKIP_SUBPROCESS_TESTS"] = "1"
+        isolate_test_database(self)
         self.controller = AgentStateMachineController()
 
     def test_complexity_risk_evaluator(self):

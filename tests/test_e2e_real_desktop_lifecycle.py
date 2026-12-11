@@ -8,6 +8,7 @@ import sys
 import time
 import json
 import socket
+import tempfile
 import urllib.request
 import subprocess
 
@@ -105,6 +106,13 @@ def discover_desktop_backend(desktop_proc: subprocess.Popen, timeout: int = 15) 
 @unittest.skipUnless(sys.platform == "win32", "Prueba E2E Real Entrypoint disponible únicamente en Windows OS")
 class TestE2ERealDesktopLifecycle(unittest.TestCase):
 
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.codeagent_db_path = os.path.join(self.temp_dir.name, "codeagent.db")
+        import shutil
+        shutil.copy2(os.path.join(PROJECT_ROOT, "codeagent_desktop.db"), self.codeagent_db_path)
+
     def test_01_real_desktop_entrypoint_identity(self):
         """Test 1: Ejecuta desktop_app.py como proceso real y valida los metadatos de su backend dedicado."""
         python_exe = sys.executable
@@ -114,6 +122,7 @@ class TestE2ERealDesktopLifecycle(unittest.TestCase):
         env["PYTHONPATH"] = os.pathsep.join([PROJECT_ROOT, MODULE_DIR])
         env["NO_BROWSER"] = "1"
         env["PYTHONUNBUFFERED"] = "1"
+        env["CODEAGENT_DB_PATH"] = self.codeagent_db_path
 
         desktop_proc = subprocess.Popen([python_exe, "-u", desktop_script], cwd=PROJECT_ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         try:
@@ -141,14 +150,20 @@ class TestE2ERealDesktopLifecycle(unittest.TestCase):
         env_A["PYTHONPATH"] = os.pathsep.join([PROJECT_ROOT, MODULE_DIR])
         env_A["NO_BROWSER"] = "1"
         env_A["PYTHONUNBUFFERED"] = "1"
+        env_A["CODEAGENT_DB_PATH"] = self.codeagent_db_path
 
         env_B = os.environ.copy()
         env_B["PYTHONPATH"] = os.pathsep.join([PROJECT_ROOT, MODULE_DIR])
         env_B["NO_BROWSER"] = "1"
         env_B["PYTHONUNBUFFERED"] = "1"
+        env_B["CODEAGENT_DB_PATH"] = self.codeagent_db_path
 
         proc_A = subprocess.Popen([python_exe, "-u", desktop_script], cwd=PROJECT_ROOT, env=env_A, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         proc_B = subprocess.Popen([python_exe, "-u", desktop_script], cwd=PROJECT_ROOT, env=env_B, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+        # Initialize variables for cleanup
+        port_A = port_B = None
+        health_A = health_B = None
 
         try:
             discovered_A = discover_desktop_backend(proc_A, timeout=15)
@@ -229,16 +244,17 @@ class TestE2ERealDesktopLifecycle(unittest.TestCase):
             kill_process_tree(proc_A.pid)
             kill_process_tree(proc_B.pid)
 
-            # Esperar a que el backend B libere su puerto B
-            start_wait_B = time.time()
-            port_B_freed = False
-            while time.time() - start_wait_B < 6:
-                if not is_port_listening(port_B):
-                    port_B_freed = True
-                    break
-                time.sleep(0.5)
+            # Esperar a que el backend B libere su puerto B (solo si port_B fue inicializado)
+            if port_B is not None:
+                start_wait_B = time.time()
+                port_B_freed = False
+                while time.time() - start_wait_B < 6:
+                    if not is_port_listening(port_B):
+                        port_B_freed = True
+                        break
+                    time.sleep(0.5)
 
-            self.assertTrue(port_B_freed, f"El puerto {port_B} del backend B no fue liberado tras cerrar Desktop B")
+                self.assertTrue(port_B_freed, f"El puerto {port_B} del backend B no fue liberado tras cerrar Desktop B")
 
     def test_03_parent_crash_abrupt_cleanup(self):
         """Test 5: Prueba de cierre anormal (crash abrupto del Desktop padre)."""
@@ -249,6 +265,7 @@ class TestE2ERealDesktopLifecycle(unittest.TestCase):
         env["PYTHONPATH"] = os.pathsep.join([PROJECT_ROOT, MODULE_DIR])
         env["NO_BROWSER"] = "1"
         env["PYTHONUNBUFFERED"] = "1"
+        env["CODEAGENT_DB_PATH"] = self.codeagent_db_path
 
         desktop_proc = subprocess.Popen([python_exe, "-u", desktop_script], cwd=PROJECT_ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         try:
