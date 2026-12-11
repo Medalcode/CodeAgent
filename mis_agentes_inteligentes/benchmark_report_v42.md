@@ -1,22 +1,15 @@
-# 🧪 Reporte Oficial de Benchmark Reales CodeAgent (v4.2 Enterprise)
+# Reportes históricos de benchmark CodeAgent v4.2
 
-**Fecha de Ejecución:** `2026-12-05 18:52:37`
-**Tasa de Éxito de Tareas (Task Success Rate):** `100.0%` (5/5 Pasadas)
-**Tiempo Total de la Suite:** `1.5s`
+Estos resultados corresponden a ejecuciones distintas y no validan por sí solos la integración actual.
 
-## 📊 Resultados por Tarea de Ingeniería
+| Fecha | Resultado | Duración | TASK_01 | TASK_02 | TASK_03 | TASK_04 | TASK_05 |
+|---|---|---|---|---|---|---|---|
+| 2026-12-05 18:52:37 | 5/5 | 1.5 s | 0.1 s, pasó | 0.2 s, pasó | 0.37 s, pasó | 0.21 s, pasó | 0.44 s, pasó |
+| 2026-12-04 22:09:10 | 3/5 | 68.98 s | 0.07 s, pasó | 0.16 s, pasó | 34.06 s, falló, 2 replans | 0.24 s, pasó | 34.37 s, falló, 2 replans |
 
-| ID | Nombre de Tarea | Categoría | Estado | Tiempo | Re-plans | Autoreparado |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: |
-| TASK_01 | Task 01 — Bug Simple | Bugfix | ✅ PASADO | 0.1s | 0 | N/A |
-| TASK_02 | Task 02 — Refactor Seguro | Refactoring | ✅ PASADO | 0.2s | 0 | N/A |
-| TASK_03 | Task 03 — Feature Multicapa | New Feature | ✅ PASADO | 0.37s | 0 | N/A |
-| TASK_04 | Task 04 — Debug Difícil & Auto-Recuperación | Autonomous Debugging | ✅ PASADO | 0.21s | 0 | N/A |
-| TASK_05 | Task 05 — Proyecto Desconocido (Graphify-First) | Graphify Exploration | ✅ PASADO | 0.44s | 0 | N/A |
-
-## 📈 KPIs Globales Acumulados
-
-- **Task Success Rate:** `85.1%`
-- **Autonomous Recovery Rate:** `41.2%`
-- **Promedio Re-planificaciones / Tarea:** `0.43`
-- **Tiempo Promedio de Tarea:** `3.79s`
+| KPI acumulado | 2026-12-05 | 2026-12-04 |
+|---|---|---|
+| Task Success Rate | 85.1% | 80.4% |
+| Autonomous Recovery Rate | 41.2% | 37.6% |
+| Replanificaciones por tarea | 0.43 | 0.42 |
+| Tiempo promedio | 3.79 s | 5.82 s |

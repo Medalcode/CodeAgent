@@ -14,6 +14,7 @@
     ],
     "app_directories": [
         "mis_agentes_inteligentes",
+        "sdd_contract",
         "frontend/dist"
     ],
     "app_files": [

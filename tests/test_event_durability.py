@@ -211,8 +211,8 @@ class TestTerminalDecisionFailClosed(unittest.TestCase):
                 "authority": "VerificationEngine",
             },
         })
-        self.assertEqual(status, "COMPLETED")
-        self.assertTrue(passed)
+        self.assertEqual(status, "FAILED")
+        self.assertFalse(passed)
 
 
 if __name__ == "__main__":

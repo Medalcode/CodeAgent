@@ -573,7 +573,11 @@ def editar_archivo_search_replace(ruta_archivo: str, busqueda: str, reemplazo: s
     """
     t0 = time.time()
     try:
-        with open(ruta_archivo, encoding='utf-8') as f:
+        abs_path = os.path.abspath(
+            ruta_archivo if os.path.isabs(ruta_archivo)
+            else os.path.join(_detectar_raiz_proyecto("."), ruta_archivo)
+        )
+        with open(abs_path, encoding='utf-8') as f:
             contenido = f.read()
 
         ocurrencias = contenido.count(busqueda)
@@ -583,7 +587,6 @@ def editar_archivo_search_replace(ruta_archivo: str, busqueda: str, reemplazo: s
             return f"Error: Se encontraron {ocurrencias} coincidencias del bloque 'busqueda' en el archivo. Proporciona más líneas de contexto alrededor del texto para hacerlo único."
 
         nuevo_contenido = contenido.replace(busqueda, reemplazo, 1)
-        abs_path = os.path.abspath(ruta_archivo)
         _atomic_write_file(abs_path, nuevo_contenido)
         warn = _verificar_sintaxis_post_edicion(abs_path)
 

@@ -61,7 +61,7 @@ class CodeAgentRuntime:
                 # Check if there's evidence of actual execution (tool calls, program output, etc.)
                 exec_count = metrics.get("execution_count", 0) or 0
                 tool_calls = metrics.get("tool_calls_count", 0) or 0
-                if verification.get("success") is True and (exec_count > 0 or tool_calls > 0):
+                if verification.get("success") is True and (metrics.get("runner_completed") is True or exec_count > 0 or tool_calls > 0):
                     return "COMPLETED", "TASK_COMPLETED", True, verification, None
                 # Without execution evidence, task is not truly completed
                 return "FAILED", "TASK_FAILED", False, {"success": False, "state": "NOT_REQUIRED", "evidence": "No execution evidence"}, None
@@ -526,7 +526,10 @@ class CodeAgentRuntime:
         )
         if changed:
             self.event_bus.publish(task_id, "TASK_CANCELLED", {"task_id": task_id})
-        return changed
+        # The worker may persist cancellation after the flag is set but before
+        # this thread updates the row. Treat that same outcome as success.
+        task = self.db.get_task(task_id) if not changed else None
+        return changed or bool(task and task.get("status") == "CANCELLED")
 
     def get_events(self, task_id: str, since_id: int = 0) -> list[dict[str, Any]]:
         """Obtiene la lista de eventos desde un determinado ID."""

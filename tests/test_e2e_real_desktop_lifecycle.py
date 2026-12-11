@@ -11,6 +11,9 @@ import socket
 import tempfile
 import urllib.request
 import subprocess
+import signal
+import http.server
+import threading
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODULE_DIR = os.path.join(PROJECT_ROOT, "mis_agentes_inteligentes")
@@ -21,6 +24,34 @@ if MODULE_DIR not in sys.path:
 
 import desktop_app
 from mis_agentes_inteligentes.version import CODEAGENT_VERSION
+
+
+class FakeOllamaHandler(http.server.BaseHTTPRequestHandler):
+    """Local Ollama protocol fixture; never installed in the application."""
+
+    def do_GET(self):
+        self._reply({"models": [{"name": "fixture-model"}]})
+
+    def do_POST(self):
+        size = int(self.headers.get("Content-Length", "0"))
+        request = json.loads(self.rfile.read(size))
+        self.server.requests.append(request)
+        self._reply({"model": request.get("model", "fixture-model"),
+                     "created_at": "2026-01-01T00:00:00Z",
+                     "message": {"role": "assistant", "content": "Final Answer: OK"},
+                     "done": True, "done_reason": "stop", "prompt_eval_count": 1,
+                     "eval_count": 1})
+
+    def _reply(self, payload):
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
 
 
 def is_port_listening(port: int) -> bool:
@@ -36,17 +67,12 @@ def is_port_listening(port: int) -> bool:
 def kill_process_tree(pid: int):
     if pid <= 0:
         return
-    if sys.platform == "win32":
-        subprocess.run(
-            ["taskkill", "/F", "/T", "/PID", str(pid)],
-            capture_output=True,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        )
-    else:
-        try:
-            os.kill(pid, 9)
-        except OSError:
-            pass
+    try:
+        # Terminate the desktop itself and let its parent monitor shut down the
+        # backend. taskkill /T can be denied even for our own child process.
+        os.kill(pid, signal.SIGTERM if sys.platform == "win32" else signal.SIGKILL)
+    except ProcessLookupError:
+        pass
 
 
 def get_health(port: int, timeout: int = 5) -> dict | None:
@@ -110,8 +136,10 @@ class TestE2ERealDesktopLifecycle(unittest.TestCase):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)
         self.codeagent_db_path = os.path.join(self.temp_dir.name, "codeagent.db")
-        import shutil
-        shutil.copy2(os.path.join(PROJECT_ROOT, "codeagent_desktop.db"), self.codeagent_db_path)
+        from mis_agentes_inteligentes.storage.database import DatabaseManager
+        DatabaseManager(db_path=self.codeagent_db_path)
+        import gc
+        gc.collect()  # sqlite connection contexts commit but do not close connections.
 
     def test_01_real_desktop_entrypoint_identity(self):
         """Test 1: Ejecuta desktop_app.py como proceso real y valida los metadatos de su backend dedicado."""
@@ -146,11 +174,21 @@ class TestE2ERealDesktopLifecycle(unittest.TestCase):
         python_exe = sys.executable
         desktop_script = os.path.join(PROJECT_ROOT, "desktop_app.py")
 
+        ollama = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeOllamaHandler)
+        ollama.requests = []
+        thread = threading.Thread(target=ollama.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(ollama.server_close)
+        self.addCleanup(thread.join)
+        self.addCleanup(ollama.shutdown)
+
         env_A = os.environ.copy()
         env_A["PYTHONPATH"] = os.pathsep.join([PROJECT_ROOT, MODULE_DIR])
         env_A["NO_BROWSER"] = "1"
         env_A["PYTHONUNBUFFERED"] = "1"
         env_A["CODEAGENT_DB_PATH"] = self.codeagent_db_path
+        env_A["OLLAMA_API_BASE"] = f"http://127.0.0.1:{ollama.server_port}"
+        env_A["CODEAGENT_AUTH_TOKEN"] = "test-desktop-a-token"
 
         env_B = os.environ.copy()
         env_B["PYTHONPATH"] = os.pathsep.join([PROJECT_ROOT, MODULE_DIR])
@@ -196,17 +234,17 @@ class TestE2ERealDesktopLifecycle(unittest.TestCase):
             payload = json.dumps({
                 "prompt": chat_prompt,
                 "agent_type": "CodeAgent Developer",
-                "model": "gpt-4o-mini",
-                "api_key": "mock-key"
+                "model": "fixture-model"
             }).encode("utf-8")
 
-            req = urllib.request.Request(chat_url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+            req = urllib.request.Request(chat_url, data=payload, headers={"Content-Type": "application/json", "X-CodeAgent-Token": env_A["CODEAGENT_AUTH_TOKEN"]}, method="POST")
             with urllib.request.urlopen(req, timeout=90) as resp:
                 self.assertEqual(resp.status, 200)
                 res_data = json.loads(resp.read().decode("utf-8"))
                 
                 respuesta_text = res_data.get("respuesta", "")
-                self.assertTrue(len(respuesta_text) > 0)
+                self.assertIn("OK", respuesta_text)
+                self.assertTrue(ollama.requests, "El proveedor controlado debe recibir la solicitud")
 
                 metricas = res_data.get("metricas", {})
                 self.assertEqual(metricas.get("task_type"), "CHAT")
@@ -241,8 +279,10 @@ class TestE2ERealDesktopLifecycle(unittest.TestCase):
         finally:
             if proc_A.stdout: proc_A.stdout.close()
             if proc_B.stdout: proc_B.stdout.close()
-            kill_process_tree(proc_A.pid)
-            kill_process_tree(proc_B.pid)
+            if proc_A.poll() is None:
+                kill_process_tree(proc_A.pid)
+            if proc_B.poll() is None:
+                kill_process_tree(proc_B.pid)
 
             # Esperar a que el backend B libere su puerto B (solo si port_B fue inicializado)
             if port_B is not None:

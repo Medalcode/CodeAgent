@@ -54,9 +54,9 @@ class TestCancellationWindow(unittest.TestCase):
                 break
             time.sleep(0.1)
 
-        # Verify task completed
+        # A simulated refactor with no file or verification evidence must fail closed.
         final_task = self.runtime.get_task(task_id)
-        self.assertEqual(final_task["status"], "COMPLETED")
+        self.assertEqual(final_task["status"], "FAILED")
 
     def test_cancel_after_persistence_works(self):
         """Cancel should work after task persistence."""

@@ -22,15 +22,30 @@ export interface TaskInfo {
 
 class ApiClient {
   private baseUrl: string;
+  private token: string;
 
   constructor(baseUrl: string = '') {
     this.baseUrl = baseUrl;
+    const fragmentToken = new URLSearchParams(window.location.hash.slice(1)).get('token');
+    this.token = fragmentToken || window.sessionStorage.getItem('codeagent-token') || '';
+    if (fragmentToken) {
+      window.sessionStorage.setItem('codeagent-token', fragmentToken);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }
+
+  async openWorkspace(path: string): Promise<void> {
+    const res = await fetch(`${this.baseUrl}/api/workspace/open-folder`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CodeAgent-Token': this.token },
+      body: JSON.stringify({ path }),
+    });
+    if (!res.ok) throw new Error('Unable to open workspace');
   }
 
   async createTask(prompt: string): Promise<ChatResponse> {
     const res = await fetch(`${this.baseUrl}/api/tasks`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CodeAgent-Token': this.token },
       body: JSON.stringify({ prompt, mode: 'autonomous' })
     });
     if (!res.ok) throw new Error('Failed to create task');
@@ -39,7 +54,7 @@ class ApiClient {
 
   async cancelTask(taskId: string): Promise<void> {
     const res = await fetch(`${this.baseUrl}/api/tasks/${taskId}/cancel`, {
-      method: 'POST'
+      method: 'POST', headers: { 'X-CodeAgent-Token': this.token }
     });
     if (!res.ok) throw new Error('Failed to cancel task');
   }
@@ -63,23 +78,10 @@ class ApiClient {
   }
 
   async saveFile(filePath: string, content: string): Promise<{success: boolean, path?: string, error?: string}> {
-    // If running in pywebview, use native API for parity if available
-    // @ts-ignore
-    if (window.pywebview && window.pywebview.api && window.pywebview.api.write_file) {
-      try {
-        // @ts-ignore
-        const ok = await window.pywebview.api.write_file(filePath, content);
-        if (ok) return { success: true, path: filePath };
-        return { success: false, error: 'Pywebview write failed' };
-      } catch (e: any) {
-        return { success: false, error: e.message || String(e) };
-      }
-    }
-
-    // Fallback to REST API
+    // Route editor writes through the server's workspace boundary.
     const res = await fetch(`${this.baseUrl}/api/fs/save`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CodeAgent-Token': this.token },
       body: JSON.stringify({ filePath, content })
     });
     return res.json();

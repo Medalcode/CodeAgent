@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../m
 
 import session_manager
 from tests_support.db_isolation import isolate_test_database
-from localcode_server import LocalCodeProxyHandler, ThreadedTCPServer
+from localcode_server import LocalCodeProxyHandler, ThreadedTCPServer, SERVER_AUTH_TOKEN
 
 
 class TestE2ESystemSuite(unittest.TestCase):
@@ -37,7 +37,7 @@ class TestE2ESystemSuite(unittest.TestCase):
 
         # 2. Simular petición HTTP a /api/agent/chat con mock del agente
         payload = json.dumps({
-            "prompt": "Escribir un script de prueba E2E",
+            "prompt": "Responde con una respuesta de prueba E2E, sin herramientas.",
             "provider": "Ollama (Local)",
             "model": "qwen2.5-coder:14b",
             "api_key": "sk-dummy-key-e2e",
@@ -46,7 +46,7 @@ class TestE2ESystemSuite(unittest.TestCase):
         }).encode("utf-8")
 
         url = f"http://127.0.0.1:{self.port}/api/agent/chat"
-        req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+        req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json", "X-CodeAgent-Token": SERVER_AUTH_TOKEN})
 
         with patch("main.crear_agente") as mock_crear:
             mock_agent_inst = MagicMock()

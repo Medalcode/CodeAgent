@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../m
 
 
 
-from localcode_server import LocalCodeProxyHandler, ThreadedTCPServer
+from localcode_server import LocalCodeProxyHandler, ThreadedTCPServer, SERVER_AUTH_TOKEN
 
 
 
@@ -110,7 +110,7 @@ class TestLocalCodeServer(unittest.TestCase):
 
         body = json.dumps({'prompt': ''})
 
-        headers = {'Content-Type': 'application/json'}
+        headers = {'Content-Type': 'application/json', 'X-CodeAgent-Token': SERVER_AUTH_TOKEN}
 
         status, _, data = self._make_request('POST', '/api/agent/chat', body, headers)
 
