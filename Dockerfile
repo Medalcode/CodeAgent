@@ -1,10 +1,17 @@
-# Dockerfile para OpenCode Hub
+# Build the canonical desktop frontend in the image build context.
+FROM node:22 AS frontend-build
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
 
 FROM python:3.11-slim
 
 # Evitar generación de bytecode .pyc y forzar salida unbuffered en logs
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app:/app/mis_agentes_inteligentes
 
 # Instalar dependencias necesarias del sistema
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -25,9 +32,10 @@ COPY mis_agentes_inteligentes/requirements.txt .
 RUN pip3 install --no-cache-dir -r requirements.txt
 
 # Copiar el código del proyecto
-COPY desktop_app.py Lanzar_CodeAgent_Desktop.bat ./
+COPY desktop_app.py ./
 COPY mis_agentes_inteligentes/ ./mis_agentes_inteligentes/
-COPY tests/ ./tests/
+COPY sdd_contract/ ./sdd_contract/
+COPY --from=frontend-build /frontend/dist/ ./frontend/dist/
 
 # Asignar propiedad de los archivos al usuario sin privilegios
 RUN chown -R appuser:appuser /app

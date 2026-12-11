@@ -5,6 +5,7 @@ Verifica estructuralmente la trazabilidad, descubrimiento dinámico de Invariant
 y Características (SPEC-*), esquema obligatorio de especificaciones, análisis de impacto
 y archivos de evidencia dedicados.
 """
+import ast
 import glob
 import os
 import re
@@ -77,6 +78,8 @@ def parse_traceability_table(content: str) -> Dict[str, Dict[str, str]]:
         if len(cols) >= 6:
             raw_id = cols[0].replace("*", "").strip()
             if raw_id.startswith("INV-") or raw_id.startswith("SPEC-"):
+                if raw_id in rows:
+                    raise ValueError(f"Duplicate traceability row: {raw_id}")
                 if len(cols) == 7:
                     # Invariant row format: ID, Name, Spec, Source, Tests, Evidence, Status
                     rows[raw_id] = {
@@ -191,12 +194,12 @@ def validate_test_reference(test_ref_str: str, root_dir: str = PROJECT_ROOT) -> 
         return False, f"No test references extracted from '{test_ref_str}'"
         
     for ref in test_refs:
-        symbol = None
+        symbols = []
         clean_ref = ref
         if "::" in ref:
             parts = ref.split("::")
             clean_ref = parts[0]
-            symbol = parts[-1]
+            symbols = parts[1:]
             
         rel_path, _ = normalize_repo_path(clean_ref, root_dir)
         abs_path = os.path.normpath(os.path.join(root_dir, rel_path))
@@ -204,12 +207,14 @@ def validate_test_reference(test_ref_str: str, root_dir: str = PROJECT_ROOT) -> 
         if not os.path.exists(abs_path) or not os.path.isfile(abs_path):
             return False, f"Test file does not exist: {rel_path}"
             
-        if symbol:
+        if symbols:
             try:
                 with open(abs_path, encoding="utf-8", errors="replace") as f:
-                    content = f.read()
-                if symbol not in content:
-                    return False, f"Symbol '{symbol}' not found in test file {rel_path}"
+                    node = ast.parse(f.read(), filename=rel_path)
+                for symbol in symbols:
+                    node = next((child for child in node.body if isinstance(child, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and child.name == symbol), None)
+                    if node is None:
+                        return False, f"Symbol '{symbol}' not found in test file {rel_path}"
             except Exception as ex:
                 return False, f"Error reading test file {rel_path}: {ex}"
                 
@@ -257,7 +262,13 @@ def validate_sdd_governance(root_dir: str = PROJECT_ROOT, verbose: bool = True) 
     with open(trace_path, encoding="utf-8") as f:
         trace_content = f.read()
         
-    table_rows = parse_traceability_table(trace_content)
+    try:
+        table_rows = parse_traceability_table(trace_content)
+    except ValueError as ex:
+        errors.append(str(ex))
+        if verbose:
+            print(f"FAIL: {ex}")
+        return False, errors
     
     # 1. Discover Invariants & Features
     inv_map, inv_dups = discover_invariants(root_dir)

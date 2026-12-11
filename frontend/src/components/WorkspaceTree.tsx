@@ -49,7 +49,8 @@ export const WorkspaceTree: React.FC<WorkspaceTreeProps> = ({ onFileSelect, sele
         // @ts-ignore
         const res = await window.pywebview.api.open_folder_dialog();
         if (res && res.path) {
-          loadTree();
+          await apiClient.openWorkspace(res.path);
+          await loadTree();
         }
       } catch (e) {
         console.error(e);

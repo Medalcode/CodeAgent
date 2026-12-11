@@ -11,6 +11,7 @@ import contextlib
 import os
 
 import subprocess
+import secrets
 
 import sys
 
@@ -61,6 +62,7 @@ from mis_agentes_inteligentes.version import CODEAGENT_VERSION
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 SERVER_URL = "http://localhost:8000/"
+_SERVER_AUTH_TOKEN = os.environ.get("CODEAGENT_AUTH_TOKEN") or secrets.token_urlsafe(32)
 
 HEALTH_URL = "http://localhost:8000/api/health"
 
@@ -312,7 +314,7 @@ def shutdown_remote_backend(shutdown_url: str = SHUTDOWN_URL) -> bool:
 
             data=b"{}",
 
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", "X-CodeAgent-Token": _SERVER_AUTH_TOKEN},
 
             method="POST"
 
@@ -388,7 +390,7 @@ def stop_server():
 
                 data=b"{}",
 
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", "X-CodeAgent-Token": _SERVER_AUTH_TOKEN},
 
                 method="POST"
 
@@ -483,6 +485,8 @@ def launch_server_bg(target_port: int = 0) -> bool:
     env["NO_BROWSER"] = "1"
 
     env["CODEAGENT_PORT"] = str(port)
+
+    env["CODEAGENT_AUTH_TOKEN"] = _SERVER_AUTH_TOKEN
 
     env["CODEAGENT_INSTANCE_ID"] = _EXPECTED_INSTANCE_ID
 
@@ -730,7 +734,14 @@ class DesktopIDEApi:
 
         try:
 
-            with open(path, "w", encoding="utf-8") as f:
+            from mis_agentes_inteligentes.tools import get_active_workspace
+
+            workspace = os.path.realpath(get_active_workspace())
+            target = os.path.realpath(path if os.path.isabs(path) else os.path.join(workspace, path))
+            if os.path.commonpath([workspace, target]) != workspace or target == workspace:
+                return False
+
+            with open(target, "w", encoding="utf-8") as f:
 
                 f.write(content)
 
@@ -806,7 +817,7 @@ def main():
 
     port = _CURRENT_BACKEND_PORT
 
-    SERVER_URL = f"http://localhost:{port}/frontend/dist/index.html"
+    SERVER_URL = f"http://localhost:{port}/frontend/dist/index.html#token={_SERVER_AUTH_TOKEN}"
 
     HEALTH_URL = f"http://localhost:{port}/api/health"
 

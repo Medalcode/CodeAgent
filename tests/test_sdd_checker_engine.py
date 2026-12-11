@@ -10,7 +10,8 @@ from scripts.sdd_check import (
     discover_invariants,
     discover_features,
     validate_feature_spec_schema,
-    parse_traceability_table
+    parse_traceability_table,
+    validate_test_reference,
 )
 
 
@@ -84,6 +85,24 @@ class TestSDDCheckerEngine(unittest.TestCase):
         ok, err = validate_feature_spec_schema(spec_file)
         self.assertFalse(ok)
         self.assertIn("Missing required schema section", err)
+
+    def test_duplicate_traceability_rows_are_rejected(self):
+        path = os.path.join(self.tmpdir, "specs", "traceability.md")
+        with open(path, encoding="utf-8") as f:
+            row = next(line for line in f if "**INV-001**" in line)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(row)
+        ok, errors = validate_sdd_governance(self.tmpdir, verbose=False)
+        self.assertFalse(ok)
+        self.assertTrue(any("Duplicate traceability row" in error for error in errors))
+
+    def test_symbol_must_be_a_definition_in_the_right_class(self):
+        path = os.path.join(self.tmpdir, "tests", "test_sdd_health_endpoint.py")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("class TestOne:\n    def test_real(self): pass\n# test_fake\n")
+        self.assertTrue(validate_test_reference("tests/test_sdd_health_endpoint.py::TestOne::test_real", self.tmpdir)[0])
+        self.assertFalse(validate_test_reference("tests/test_sdd_health_endpoint.py::TestOne::test_fake", self.tmpdir)[0])
+        self.assertFalse(validate_test_reference("tests/test_sdd_health_endpoint.py::Missing::test_real", self.tmpdir)[0])
 
 
 if __name__ == "__main__":

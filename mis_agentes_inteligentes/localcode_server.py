@@ -8,7 +8,9 @@ eliminando por completo los errores de CORS / NetworkError en el navegador.
 import http.server
 import io
 import json
+import hmac
 import os
+import secrets
 import socketserver
 import subprocess
 import sys
@@ -45,6 +47,7 @@ RECENT_WORKSPACES = [BASE_DIR]
 SERVER_START_TIME = time.time()
 SERVER_VERSION = CODEAGENT_VERSION
 SERVER_INSTANCE_ID = os.environ.get("CODEAGENT_INSTANCE_ID") or str(uuid.uuid4())
+SERVER_AUTH_TOKEN = os.environ.get("CODEAGENT_AUTH_TOKEN") or secrets.token_urlsafe(32)
 PARENT_PID = int(os.environ.get("CODEAGENT_PARENT_PID", "0"))
 PARENT_CREATION_TIME = float(os.environ.get("CODEAGENT_PARENT_CREATION_TIME", "0.0"))
 
@@ -180,20 +183,29 @@ class LocalCodeProxyHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=BASE_DIR, **kwargs)
 
-    def end_headers(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, DELETE")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        super().end_headers()
+    def _trusted_request(self):
+        host = self.headers.get("Host", "").lower()
+        port = self.server.server_address[1]
+        if self.client_address[0] != "127.0.0.1" or host not in {f"localhost:{port}", f"127.0.0.1:{port}"}:
+            return False
+        origin = self.headers.get("Origin")
+        return not origin or origin.lower() == f"http://{host}"
+
+    def _check_request(self):
+        if self._trusted_request():
+            return True
+        self.send_error(403, "Untrusted host or origin")
+        return False
 
     def do_OPTIONS(self):
-        self.send_response(200)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, DELETE")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        if not self._check_request():
+            return
+        self.send_response(204)
         self.end_headers()
 
     def do_GET(self):
+        if not self._check_request():
+            return
         _inc_metric("total_requests")
         clean_path = self.path.split('?')[0]
         if clean_path in ("/", "", "/ui", "/app", "/index.html", "/chat", "/editor", "/frontend/dist/index.html"):
@@ -220,7 +232,9 @@ class LocalCodeProxyHandler(http.server.SimpleHTTPRequestHandler):
         else:
             # Fallback seguro para archivos estáticos existentes
             target_file = os.path.normpath(os.path.join(BASE_DIR, clean_path.lstrip("/")))
-            if os.path.isfile(target_file):
+            static_root = os.path.realpath(os.path.join(BASE_DIR, "frontend", "dist"))
+            real_target = os.path.realpath(target_file)
+            if os.path.commonpath([static_root, real_target]) == static_root and os.path.isfile(real_target):
                 super().do_GET()
             else:
                 self._send_json({
@@ -262,7 +276,6 @@ class LocalCodeProxyHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "keep-alive")
-        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         
         import queue
@@ -395,6 +408,18 @@ codeagent_requests_failed_total {METRICS_COUNTERS['failed_requests']}
         self.wfile.write(html.encode("utf-8"))
 
     def do_POST(self):
+        if not self._check_request():
+            return
+        supplied = self.headers.get("X-CodeAgent-Token", "")
+        if not hmac.compare_digest(supplied, SERVER_AUTH_TOKEN):
+            self.send_error(403, "Authentication required")
+            return
+        if self.headers.get("Sec-Fetch-Site", "").lower() in ("cross-site", "same-site"):
+            self.send_error(403, "Cross-origin request rejected")
+            return
+        if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() not in ("", "application/json"):
+            self.send_error(415, "JSON required")
+            return
         if self.path.startswith("/api/workspace/open-folder"):
             self.handle_open_folder()
         elif self.path.startswith("/api/github/import"):
@@ -487,9 +512,6 @@ codeagent_requests_failed_total {METRICS_COUNTERS['failed_requests']}
 
     def _send_json(self, data, code=200):
         self.send_response(code)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, DELETE")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.end_headers()
         self.wfile.write(json.dumps(data, ensure_ascii=False).encode("utf-8"))
@@ -585,8 +607,12 @@ codeagent_requests_failed_total {METRICS_COUNTERS['failed_requests']}
             self._send_json({"success": False, "error": "Ruta de archivo no válida"}, 400)
             return
 
-        target_file = rel_or_abs if os.isabs(rel_or_abs) else os.path.abspath(os.path.join(os.getcwd(), rel_or_abs))
+        workspace = os.path.realpath(ACTIVE_WORKSPACE_DIR)
+        target_file = os.path.realpath(rel_or_abs if os.path.isabs(rel_or_abs) else os.path.join(workspace, rel_or_abs))
         try:
+            if os.path.commonpath([workspace, target_file]) != workspace or target_file == workspace:
+                self._send_json({"success": False, "error": "Ruta fuera del workspace"}, 403)
+                return
             os.makedirs(os.path.dirname(target_file), exist_ok=True)
             with open(target_file, "w", encoding="utf-8") as f:
                 f.write(content)
@@ -890,7 +916,7 @@ def main():
     _start_parent_monitor()
 
     try:
-        httpd = ThreadedTCPServer(("", PORT), LocalCodeProxyHandler)
+        httpd = ThreadedTCPServer(("127.0.0.1", PORT), LocalCodeProxyHandler)
     except OSError as e:
         _safe_print(f"❌ Error: No se pudo abrir el servidor en el puerto asignado {PORT}: {e}")
         sys.exit(1)
@@ -902,7 +928,7 @@ def main():
     _safe_print("💡 Cierra esta ventana o presiona Ctrl+C para detener.")
     _safe_print("=" * 65 + "\n")
     if os.environ.get("NO_BROWSER") != "1":
-        webbrowser.open(url)
+        webbrowser.open(f"{url}#token={SERVER_AUTH_TOKEN}")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

@@ -12,7 +12,9 @@ def _resolve_default_db_path() -> str:
     if env_path:
         return env_path
 
-    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    # database.py lives in ``mis_agentes_inteligentes/storage``.  The
+    # repository markers are one level above the package, not in the package.
+    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     if os.path.exists(os.path.join(base_dir, ".git")) or os.path.exists(os.path.join(base_dir, "AGENTS.md")):
         return os.path.join(base_dir, "codeagent_desktop.db")
 

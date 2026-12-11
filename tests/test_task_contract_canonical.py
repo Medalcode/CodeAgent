@@ -5,7 +5,12 @@ de sdd_contract en lugar de implementaciones locales duplicadas.
 """
 import unittest
 from sdd_contract.task_types import TaskType
-from sdd_contract.task_contract import ChatTaskContract, ActionTaskContract, FeatureTaskContract
+from sdd_contract.task_contract import (
+    ActionTaskContract,
+    ChatTaskContract,
+    FeatureTaskContract,
+    RecoveryTaskContract,
+)
 from mis_agentes_inteligentes.agent_pipeline import ComplexityRiskEvaluator, ExecutionLevel, _ContractWrapper
 
 
@@ -57,6 +62,22 @@ class TestTaskContractCanonical(unittest.TestCase):
         self.assertTrue(contract.requires_execution)
         self.assertTrue(contract.tools_allowed)
         self.assertTrue(contract.files_allowed)
+
+    def test_build_contract_preserves_recovery_task_type(self):
+        contract = self.evaluator.build_contract("recupera el servicio que no funciona")
+
+        self.assertIsInstance(contract, _ContractWrapper)
+        self.assertIsInstance(contract._canonical, RecoveryTaskContract)
+        self.assertEqual(contract.task_type, TaskType.RECOVERY)
+        self.assertEqual(contract.execution_level, ExecutionLevel.LEVEL_4_FULL)
+
+    def test_build_contract_preserves_action_at_full_execution_level(self):
+        contract = self.evaluator.build_contract("crea un archivo y haz que los tests pasen")
+
+        self.assertIsInstance(contract, _ContractWrapper)
+        self.assertIsInstance(contract._canonical, ActionTaskContract)
+        self.assertEqual(contract.task_type, TaskType.ACTION)
+        self.assertEqual(contract.execution_level, ExecutionLevel.LEVEL_4_FULL)
 
     def test_compatibility_properties_chat(self):
         """Propiedades de compatibilidad para tareas CHAT."""

@@ -48,7 +48,12 @@ except ImportError:
     from .benchmark_metrics import metrics_collector
     from .cognitive_directives import get_phase_cognitive_directive
 
-from sdd_contract.task_contract import ChatTaskContract, ActionTaskContract, FeatureTaskContract
+from sdd_contract.task_contract import (
+    ActionTaskContract,
+    ChatTaskContract,
+    FeatureTaskContract,
+    RecoveryTaskContract,
+)
 
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0
 CODEAGENT_VERSION = "v4.4 Enterprise"
@@ -183,23 +188,16 @@ class ComplexityRiskEvaluator:
     def build_contract(user_goal: str) -> TaskContract:
         """Build a task contract using the canonical sdd_contract implementations."""
         level = ComplexityRiskEvaluator.evaluate(user_goal)
-        # Ensure task_type and execution_level are set as attributes
-        # for compatibility with code that expects them on the contract instance
+        # TaskRouter owns task classification. ExecutionLevel chooses pipeline
+        # shape only; it must never silently change the task contract.
+        task_type = TaskType(ComplexityRiskEvaluator.classify_with_router(user_goal))
         contract_map = {
-            ExecutionLevel.LEVEL_1_CHAT: lambda: _ContractWrapper(
-                ChatTaskContract(), TaskType.CHAT, level
-            ),
-            ExecutionLevel.LEVEL_2_ACTION: lambda: _ContractWrapper(
-                ActionTaskContract(), TaskType.ACTION, level
-            ),
-            ExecutionLevel.LEVEL_3_FEATURE: lambda: _ContractWrapper(
-                FeatureTaskContract(), TaskType.FEATURE, level
-            ),
+            TaskType.CHAT: ChatTaskContract,
+            TaskType.ACTION: ActionTaskContract,
+            TaskType.FEATURE: FeatureTaskContract,
+            TaskType.RECOVERY: RecoveryTaskContract,
         }
-        base_contract = contract_map.get(level, lambda: _ContractWrapper(
-            FeatureTaskContract(), TaskType.FEATURE, level
-        ))()
-        return base_contract
+        return _ContractWrapper(contract_map[task_type](), task_type, level)
 
 
 class AgentStateMachineController:

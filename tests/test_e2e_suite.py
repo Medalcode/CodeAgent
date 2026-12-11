@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../mis_agentes_inteligentes')))
 
 import session_manager
-from localcode_server import LocalCodeProxyHandler, ThreadedTCPServer
+from localcode_server import LocalCodeProxyHandler, ThreadedTCPServer, SERVER_AUTH_TOKEN
 
 
 class TestE2ESystemSuite(unittest.TestCase):
@@ -42,7 +42,7 @@ class TestE2ESystemSuite(unittest.TestCase):
         }).encode("utf-8")
 
         url = f"http://127.0.0.1:{self.port}/api/agent/chat"
-        req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+        req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json", "X-CodeAgent-Token": SERVER_AUTH_TOKEN})
 
         with patch("main.crear_agente") as mock_crear:
             mock_agent_inst = MagicMock()

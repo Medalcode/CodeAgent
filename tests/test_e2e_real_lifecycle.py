@@ -63,6 +63,7 @@ class TestE2ERealLifecycle(unittest.TestCase):
         env_A["PYTHONPATH"] = os.pathsep.join([PROJECT_ROOT, MODULE_DIR])
         env_A["NO_BROWSER"] = "1"
         env_A["CODEAGENT_PORT"] = str(port_A)
+        env_A["CODEAGENT_AUTH_TOKEN"] = "test-server-a-token"
         env_A["CODEAGENT_INSTANCE_ID"] = "e2e-instance-A-111"
         env_A["CODEAGENT_PARENT_PID"] = str(os.getpid())
         env_A["CODEAGENT_PARENT_CREATION_TIME"] = str(desktop_app.get_process_creation_time(os.getpid()))
@@ -80,6 +81,7 @@ class TestE2ERealLifecycle(unittest.TestCase):
         env_B["PYTHONPATH"] = os.pathsep.join([PROJECT_ROOT, MODULE_DIR])
         env_B["NO_BROWSER"] = "1"
         env_B["CODEAGENT_PORT"] = str(port_B)
+        env_B["CODEAGENT_AUTH_TOKEN"] = "test-server-b-token"
         env_B["CODEAGENT_INSTANCE_ID"] = "e2e-instance-B-222"
         env_B["CODEAGENT_PARENT_PID"] = str(os.getpid())
         env_B["CODEAGENT_PARENT_CREATION_TIME"] = str(desktop_app.get_process_creation_time(os.getpid()))
@@ -98,7 +100,7 @@ class TestE2ERealLifecycle(unittest.TestCase):
 
         # 4. Apagar Server A
         try:
-            req = urllib.request.Request(f"http://localhost:{port_A}/api/server/shutdown", data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
+            req = urllib.request.Request(f"http://localhost:{port_A}/api/server/shutdown", data=b"{}", headers={"Content-Type": "application/json", "X-CodeAgent-Token": env_A["CODEAGENT_AUTH_TOKEN"]}, method="POST")
             urllib.request.urlopen(req, timeout=2)
         except Exception:
             pass
@@ -116,7 +118,7 @@ class TestE2ERealLifecycle(unittest.TestCase):
 
         # 7. Apagar Server B
         try:
-            req = urllib.request.Request(f"http://localhost:{port_B}/api/server/shutdown", data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
+            req = urllib.request.Request(f"http://localhost:{port_B}/api/server/shutdown", data=b"{}", headers={"Content-Type": "application/json", "X-CodeAgent-Token": env_B["CODEAGENT_AUTH_TOKEN"]}, method="POST")
             urllib.request.urlopen(req, timeout=2)
         except Exception:
             pass
