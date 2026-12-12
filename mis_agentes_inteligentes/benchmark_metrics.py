@@ -21,8 +21,8 @@ METRICS_FILE = os.path.join(BASE_DIR, "metrics_benchmarks.json")
 class BenchmarkMetricsCollector:
     """Colector y repositorio persistente de métricas cuantitativas agénticas."""
 
-    def __init__(self, filepath: str = METRICS_FILE):
-        self.filepath = filepath
+    def __init__(self, filepath: str | None = None):
+        self.filepath = filepath if filepath is not None else (os.environ.get("CODEAGENT_METRICS_FILE") or METRICS_FILE)
         self._init_file()
 
     def _init_file(self):
@@ -205,4 +205,4 @@ class BenchmarkMetricsCollector:
 
 
 # Singleton predeterminado de métricas
-metrics_collector = BenchmarkMetricsCollector(os.environ.get("CODEAGENT_METRICS_FILE") or METRICS_FILE)
+metrics_collector = BenchmarkMetricsCollector()
