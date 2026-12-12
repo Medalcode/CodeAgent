@@ -205,4 +205,4 @@ class BenchmarkMetricsCollector:
 
 
 # Singleton predeterminado de métricas
-metrics_collector = BenchmarkMetricsCollector()
+metrics_collector = BenchmarkMetricsCollector(os.environ.get("CODEAGENT_METRICS_FILE") or METRICS_FILE)
