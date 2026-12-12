@@ -122,6 +122,7 @@ class TaskRouter:
 
         # A boundary on edits outside the workspace is not a ban on edits inside it.
         negative_scope = prompt_normalized.replace("no modifiques archivos fuera de", "")
+        negative_scope = negative_scope.replace("no modifiques nada fuera del workspace", "")
         has_primary_negatives = any(neg in negative_scope for neg in primary_negative_phrases)
 
         # Buscar si el prompt solicita explícitamente acciones primarias positivas (p. ej. "crea action_final.py", "ejecuta python")
