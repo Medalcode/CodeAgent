@@ -1,8 +1,8 @@
 ﻿"""
 
-CodeAgent Desktop Runner (v3.5)
+CodeAgent Desktop Runner
 
-Lanza CodeAgent y Ollama automÃ¡ticamente en una ventana nativa de escritorio independiente.
+Lanza CodeAgent y Ollama automáticamente en una ventana nativa de escritorio independiente.
 
 """
 

@@ -21,5 +21,5 @@ sentence-transformers
 # Herramientas adicionales
 googlesearch-python
 
-# Supervisor API
-openai
+# Interfaz de escritorio nativa
+pywebview

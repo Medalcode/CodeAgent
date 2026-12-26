@@ -11,6 +11,7 @@ Soporta 4 Niveles de EjecuciÃ³n Adaptativos (Execution Levels):
 - Level 3 (Feature Standard): Planner âž” Explorer âž” Executor âž” Verifier (Desarrollo estructurado).
 - Level 4 (Ciclo AutÃ³nomo Completo): Planner âž” Explorer âž” Executor âž” Verifier âž” Critic âž” Replan Loop.
 """
+from __future__ import annotations
 import ast
 import json
 import logging
@@ -50,8 +51,9 @@ except ImportError:
 
 from sdd_contract.task_contract import ChatTaskContract, ActionTaskContract, FeatureTaskContract
 
+from mis_agentes_inteligentes.version import CODEAGENT_VERSION
+
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0
-CODEAGENT_VERSION = "v4.4 Enterprise"
 
 
 class _ContractWrapper:
