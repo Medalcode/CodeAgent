@@ -21,6 +21,23 @@ from unittest.mock import MagicMock, patch
 # Configurar entorno de test
 os.environ["SKIP_SUBPROCESS_TESTS"] = "1"
 
+_ENV_VAR_NAMES = ("CODEAGENT_DB_PATH", "CODEAGENT_SESSIONS_DIR")
+
+
+def _snapshot_environment():
+    return {
+        name: (name in os.environ, os.environ.get(name))
+        for name in _ENV_VAR_NAMES
+    }
+
+
+def _restore_environment(snapshot):
+    for name, (present, value) in snapshot.items():
+        if present:
+            os.environ[name] = value
+        else:
+            os.environ.pop(name, None)
+
 
 class TestPersistenceCanonicalization(unittest.TestCase):
     """Tests para verificar la autoridad de persistencia canónica (C3.1)."""
@@ -29,7 +46,10 @@ class TestPersistenceCanonicalization(unittest.TestCase):
         import sys
         sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../mis_agentes_inteligentes'))
         sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-        
+
+        self._env_snapshot = _snapshot_environment()
+        self.addCleanup(_restore_environment, self._env_snapshot)
+
         # Usar directorio temporal para DB y sesiones
         self.temp_dir = tempfile.TemporaryDirectory()
         self.workspace_dir = self.temp_dir.name
@@ -379,6 +399,10 @@ class TestPersistenceFailureSemantics(unittest.TestCase):
         import sys
         sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../mis_agentes_inteligentes'))
         sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+
+        self._env_snapshot = _snapshot_environment()
+        self.addCleanup(_restore_environment, self._env_snapshot)
+
         self.temp_dir = tempfile.TemporaryDirectory()
         self.workspace_dir = self.temp_dir.name
         os.environ["CODEAGENT_DB_PATH"] = os.path.join(self.workspace_dir, "test_codeagent.db")

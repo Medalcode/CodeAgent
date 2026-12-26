@@ -2,9 +2,11 @@ import os
 import tempfile
 import unittest
 
-from tools import get_active_workspace, set_active_workspace
-
 from desktop_app import DesktopIDEApi
+from mis_agentes_inteligentes.tools import (
+    get_active_workspace,
+    set_active_workspace,
+)
 
 
 class TestDesktopIDEApi(unittest.TestCase):
